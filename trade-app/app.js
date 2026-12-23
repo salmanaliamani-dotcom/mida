@@ -3,6 +3,9 @@ const CONTRACT = 100;      // ounces per lot
 const RATE = 0.9373;       // USD -> EUR
 const LEVERAGE = 100;
 const SPREAD = 0.15;
+// Live gold price (free, no key). The simulator runs OFFSET below it: 100 pips of 0.10 = 10 USD.
+const FEED_URL = "https://api.gold-api.com/price/XAU";
+const OFFSET = 100 * 0.10;
 const TYPES = ["Market Execution", "Buy Limit", "Sell Limit", "Buy Stop", "Sell Stop", "Buy Stop Limit", "Sell Stop Limit"];
 
 const state = {
@@ -352,9 +355,22 @@ app.addEventListener("click", (e) => {
   if (el) actions[el.dataset.act](el.dataset);
 });
 
-/* ---------- market feed (random) ---------- */
+/* ---------- market feed ---------- */
+let live = null; // last real price; null = no connection, so the price moves at random
+
+async function fetchPrice() {
+  try {
+    const res = await fetch(FEED_URL, { cache: "no-store", signal: AbortSignal.timeout(4000) });
+    const price = Number((await res.json()).price);
+    live = res.ok && price > 0 ? price : null;
+  } catch { live = null; }
+  setTimeout(fetchPrice, 5000);
+}
+
 setInterval(() => {
-  const move = (Math.random() - 0.5) * 0.24;
+  // around the delayed live price, with small ticks between two updates
+  const next = live ? live - OFFSET + (Math.random() - 0.5) * 0.1 : state.bid + (Math.random() - 0.5) * 0.24;
+  const move = next - state.bid;
   state.bid = Math.round((state.bid + move) * 100) / 100;
   state.dir = move < 0 ? -1 : 1;
   // stop loss / take profit
@@ -370,8 +386,8 @@ setInterval(() => {
   }
   save();
   const animating = $(".page")?.getAnimations().length;
-  const live = state.view === "order" || (state.view === "main" && state.tab === "Trade" && state.positions.length);
-  if (live && !animating && !drag) render();
+  const visible = state.view === "order" || (state.view === "main" && state.tab === "Trade" && state.positions.length);
+  if (visible && !animating && !drag) render();
 }, 600);
 
 /* ---------- fit to screen ---------- */
@@ -387,3 +403,4 @@ load();
 save();
 fit();
 render();
+fetchPrice();
