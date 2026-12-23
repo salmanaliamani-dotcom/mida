@@ -12,6 +12,24 @@ const state = {
   start: new Date(),
 };
 
+/* ---------- saved data (stays on this device) ---------- */
+const STORAGE_KEY = "trade-sim-v1";
+const SAVED = ["bid", "balance", "positions", "history", "nextId", "start"];
+
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY), (key, value) =>
+      ["start", "openTime", "closeTime"].includes(key) ? new Date(value) : value);
+    if (data) for (const key of SAVED) if (key in data) state[key] = data[key];
+  } catch { /* storage blocked or damaged: start fresh */ }
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(SAVED.map((k) => [k, state[k]]))));
+  } catch { /* storage blocked or full: keep running without saving */ }
+}
+
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), pages = $("#pages"), tabs = $("#tabs");
 const ask = () => state.bid + SPREAD;
@@ -260,6 +278,7 @@ function execute(side, closing) {
       id = state.nextId++;
       state.positions.push({ id, side, volume: o.volume, open: price, openTime: new Date(), sl: o.sl, tp: o.tp });
     }
+    save();
     o.done = { id, side, volume: o.volume, price };
     state.view = "done";
     render("in");
@@ -349,6 +368,7 @@ setInterval(() => {
       if (state.order.closing === p) state.order.closing = null;
     }
   }
+  save();
   const animating = $(".page")?.getAnimations().length;
   const live = state.view === "order" || (state.view === "main" && state.tab === "Trade" && state.positions.length);
   if (live && !animating && !drag) render();
@@ -363,5 +383,7 @@ function fit() {
   app.style.transformOrigin = "top center";
 }
 addEventListener("resize", fit);
+load();
+save();
 fit();
 render();
