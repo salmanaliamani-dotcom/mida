@@ -392,13 +392,26 @@ setInterval(() => {
 
 /* ---------- fit to screen ---------- */
 let scale = 1;
+// iOS can report a stale height after the app comes back from the background,
+// so measure what is really visible and take the smallest value.
+const probe = document.body.appendChild(document.createElement("div"));
+probe.style.cssText = "position:fixed;top:0;bottom:0;width:0;visibility:hidden;pointer-events:none";
+
 function fit() {
+  const height = Math.min(innerHeight, probe.offsetHeight || innerHeight, window.visualViewport?.height || innerHeight);
   scale = Math.min(innerWidth, 462) / 924;
-  app.style.height = `${innerHeight / scale}px`;
+  app.style.height = `${height / scale}px`;
   app.style.transform = `scale(${scale})`;
   app.style.transformOrigin = "top center";
+  if (scrollX || scrollY) scrollTo(0, 0);
 }
-addEventListener("resize", fit);
+// the right size may only be known a moment after the app is shown again
+function refit() { fit(); [100, 400, 1000].forEach((ms) => setTimeout(fit, ms)); }
+
+for (const event of ["resize", "orientationchange", "pageshow", "focus"]) addEventListener(event, refit);
+window.visualViewport?.addEventListener("resize", fit);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refit(); });
+setInterval(fit, 1000);
 load();
 save();
 fit();
