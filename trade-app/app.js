@@ -34,6 +34,7 @@ function account() {
 }
 
 const icon = {
+  card: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h1M11 15h1M15 15h1"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>',
   ok: '<svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11"/></svg>',
@@ -48,14 +49,60 @@ const icon = {
   settings: '<circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 3 1.700 1 2.900-1.100 2 3.500-2.400 2v2.200l2.400 2-2 3.500-2.900-1.100-1.700 1-.5 3h-4l-.5-3-1.700-1-2.900 1.100-2-3.500 2.400-2v-2.200l-2.400-2 2-3.500 2.900 1.100 1.700-1z"/>',
 };
 
+/* ---------- settings ---------- */
+// Demo identity on purpose: no real broker, server or account number.
+const PROFILE = { name: "zouhair hanini", company: "Simulator (Demo)", login: "000000001", server: "Sim-Demo" };
+
+const tile = (bg, body) => `<svg class="tile" viewBox="0 0 36 36"><rect width="36" height="36" rx="8" fill="${bg}"/>${body}</svg>`;
+const stroke = 'fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
+const tiles = {
+  account: tile("#43c10f", '<g fill="#fff"><circle cx="14" cy="11" r="6"/><path d="M4 29c0-13 20-13 20 0z"/></g><path d="M27 12v9M22.500 16.500h9" ' + stroke + '/>'),
+  mail: tile("#4fc0fb", '<rect x="7" y="10" width="22" height="16" rx="2" fill="#fff"/><path d="M8 12l10 8 10-8" fill="none" stroke="#4fc0fb" stroke-width="2"/>'),
+  news: tile("#ff9b22", '<path fill="#fff" d="M7 8q7-2 11 2 4-4 11-2v19q-7-2-11 2-4-4-11-2z"/><path d="M18 11v17M22 13v8" stroke="#ff9b22" stroke-width="2"/>'),
+  calendar: tile("#d1262d", '<g transform="rotate(-18 18 18)" ' + stroke.replace("2.4", "1.8") + '><rect x="8" y="10" width="20" height="18" rx="2"/><path d="M8 15h20M13 7v5M23 7v5M12 20h3M18 20h3M12 24h3M18 24h3"/></g>'),
+  chat: tile("#4671c4", '<path fill="#fff" d="M7 17h5v11H7zM13 17l6-2h9a2.500 2.500 0 0 1 0 5h-4a2 2 0 0 1 0 4 2 2 0 0 1-2 4h-9z"/>'),
+  mql: tile("#2862c9", '<text x="17" y="23" text-anchor="middle" font-size="13" font-weight="800" font-family="Arial Narrow,RC,sans-serif" fill="#fff">MQL<tspan fill="#ffc629">5</tspan></text>'),
+  telegram: tile("#28a4ee", '<path fill="#fff" d="M6 17l23-9-4 21-7-5-4 4v-7l11-9-14 8z"/>'),
+  otp: tile("#40d35c", '<path fill="#fff" d="M18 8a6 6 0 0 1 3 11.200V28h-6v-8.800A6 6 0 0 1 18 8z"/><circle cx="18" cy="13" r="2" fill="#40d35c"/>'),
+  language: tile("#dfe2e8", '<path fill="#1b92ff" d="M8 0h14l-7 36H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z"/><text x="11" y="24" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">A</text><text x="26" y="24" text-anchor="middle" font-size="13" fill="#333">文</text>'),
+  charts: tile("#1b92ff", '<path d="M12 7v22M24 7v22" ' + stroke + '/><g fill="#1b92ff" stroke="#fff" stroke-width="2.400"><rect x="8" y="13" width="8" height="11"/><rect x="20" y="11" width="8" height="11"/></g>'),
+  journal: tile("#b9bfd0", '<path d="M9 10h18M9 15.500h18M9 21h18M9 26.500h12" ' + stroke + '/>'),
+  app: tile("#a9d4f5", '<path d="M18 8v4M18 24v4M8 18h4M24 18h4M11 11l3 3M22 22l3 3M25 11l-3 3M14 22l-3 3" stroke="#2862c9" stroke-width="3"/><circle cx="18" cy="18" r="6" fill="#3f9b45" stroke="#ffc629" stroke-width="2"/>'),
+};
+
+const MENU = [
+  [["account", "New Account"], ["mail", "Mailbox", "Welcome to the trading platform..."], ["news", "News", "Japanese Yen nears 162.00 as U..."], ["calendar", "Tradays", "Economic calendar"]],
+  [["chat", "Chat and Messages", "Sign in to MQL5.community!"], ["mql", "Traders Community"], ["telegram", "MQL5 Algo Trading"]],
+  [["otp", "OTP", "One-time password generator"], ["language", "Interface", "English"], ["charts", "Charts"], ["journal", "Journal"], ["app", "Settings"]],
+];
+
+function settingsView() {
+  const arrow = '<i class="arrow">›</i>';
+  const cards = MENU.map((group, g) => `<div class="card">
+    ${g ? "" : `<div class="profile" data-act="accounts"><b>${PROFILE.name}</b><span>${PROFILE.company}</span><span class="gap">${PROFILE.login} - ${PROFILE.server}</span><span>Access Point #1</span>${arrow}</div>`}
+    ${group.map(([key, name, sub]) => `<div class="menu${sub ? " two" : ""}"${key === "account" ? ' data-act="accounts"' : ""}>${tiles[key]}<div><b>${name}</b>${sub ? `<span>${sub}</span>` : ""}</div>${arrow}</div>`).join("")}
+  </div>`).join("");
+  return `<div class="heading">Settings</div><div class="scroll settings" style="top:258px">${cards}</div>`;
+}
+
+function accountsView() {
+  return `<button class="round left" data-act="home">${icon.back}</button><div class="heading">Accounts</div>
+    <button class="round right">${icon.plus}</button>
+    <div class="accounts">
+      <div class="acc">${tiles.app}<div><b class="blue">${PROFILE.name}</b><span>${PROFILE.login} - ${PROFILE.server}</span><span class="grey">${money(account().equity)} EUR, Hedge</span></div><em>Demo</em></div>
+    </div>`;
+}
+
 /* ---------- screens ---------- */
 const views = {
   main() {
     if (state.tab === "Trade") return tradeView();
     if (state.tab === "History") return historyView();
+    if (state.tab === "Settings") return settingsView();
     return `<div class="title">${state.tab}</div><div class="empty">${state.tab}</div>`;
   },
   order: orderView,
+  accounts: accountsView,
   done() {
     const d = state.order.done;
     return `${head()}<button class="round right ok" data-act="home">${icon.ok}</button>
@@ -71,6 +118,7 @@ function tradeView() {
   rows.push(["Free Margin", a.equity - a.margin]);
   if (n) rows.push(["Margin Level (%)", a.equity / a.margin * 100]);
   return `<div class="title ${n ? color(a.floating) : ""}">${n ? money(a.floating) + " EUR" : "EUR"}</div>
+    <button class="round left" data-act="accounts">${icon.card}</button>
     <button class="round right" data-act="new">${icon.plus}</button>
     <div class="scroll" style="top:274px">
       <div class="account">${rows.map(([k, v]) => `<div><span>${k}:</span><span>${money(v)}</span></div>`).join("")}</div>
@@ -219,7 +267,8 @@ function execute(side, closing) {
 }
 
 const actions = {
-  tab(d) { state.tab = d.name; state.open = null; render(); },
+  tab(d) { state.tab = d.name; state.open = null; render(); if ($(".scroll")) $(".scroll").scrollTop = 0; },
+  accounts() { state.view = "accounts"; render("in"); },
   hist(d) { state.hist = d.name; render(); $(".scroll").scrollTop = 0; },
   new() { openOrder(); },
   close(d) { openOrder(state.positions.find((p) => p.id === +d.id)); },
