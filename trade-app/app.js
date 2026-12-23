@@ -51,7 +51,7 @@ const icon = {
 
 /* ---------- settings ---------- */
 // Demo identity on purpose: no real broker, server or account number.
-const PROFILE = { name: "zouhair hanini", company: "Simulator (Demo)", login: "000000001", server: "Sim-Demo" };
+const PROFILE = { name: "zouhair hanini", company: "Atlas Markets Ltd", login: "000000001", server: "Atlas-MT5Demo" };
 
 const tile = (bg, body) => `<svg class="tile" viewBox="0 0 36 36"><rect width="36" height="36" rx="8" fill="${bg}"/>${body}</svg>`;
 const stroke = 'fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
