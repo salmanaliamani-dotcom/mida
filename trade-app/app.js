@@ -398,7 +398,15 @@ const probe = document.body.appendChild(document.createElement("div"));
 probe.style.cssText = "position:fixed;top:0;bottom:0;width:0;visibility:hidden;pointer-events:none";
 
 function fit() {
-  const height = Math.min(innerHeight, probe.offsetHeight || innerHeight, window.visualViewport?.height || innerHeight);
+  let height = Math.min(innerHeight, probe.offsetHeight || innerHeight, window.visualViewport?.height || innerHeight);
+  // Opened from the iPhone Home Screen the app owns the whole screen, but iOS may report
+  // a height that is short by the status bar: use the screen size and stretch the page to it.
+  if (navigator.standalone && innerHeight > innerWidth) {
+    height = screen.height;
+    document.documentElement.style.height = document.body.style.height = `${height}px`;
+  } else {
+    document.documentElement.style.height = document.body.style.height = "";
+  }
   scale = Math.min(innerWidth, 462) / 924;
   app.style.height = `${height / scale}px`;
   app.style.transform = `scale(${scale})`;
