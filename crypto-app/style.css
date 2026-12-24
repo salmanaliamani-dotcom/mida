@@ -17,7 +17,6 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round
 #nav button.on { color: var(--text); }
 #nav button[data-tab="Home"].on svg { color: var(--accent); stroke-width: 2.4; }
 #nav svg { width: 26px; height: 26px; stroke-width: 2; }
-#nav button.on .dot { stroke: var(--accent); fill: none; }
 
 /* pull to refresh */
 #ptr { height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
