@@ -3,12 +3,12 @@ const FEED = (coin) => `https://api.gold-api.com/price/${coin}`; // free, no key
 const MAD = 10.31; // dirham per USDT
 const KEY = "atlas-sim-v1";
 const COINS = {
-  BTC: { name: "Bitcoin", color: "#f7931a", icon: "₿", price: 47144, live: true },
-  ETH: { name: "Ethereum", color: "#627eea", icon: "Ξ", price: 1526, live: true },
-  BNB: { name: "BNB", color: "#8a7b4f", icon: "B", price: 454.4 },
-  SOL: { name: "Solana", color: "#7a4fd0", icon: "S", price: 59.24 },
-  ZEC: { name: "Zcash", color: "#b8871d", icon: "Z", price: 715.9 },
-  USDT: { name: "TetherUS", color: "#009393", icon: "₮", price: 1 },
+  BTC: { name: "Bitcoin", color: "#f7931a", price: 47144, live: true },
+  ETH: { name: "Ethereum", color: "#627eea", price: 1526, live: true },
+  BNB: { name: "BNB", color: "#8a7b4f", price: 454.4 },
+  SOL: { name: "Solana", color: "#7a4fd0", price: 59.24 },
+  ZEC: { name: "Zcash", color: "#b8871d", price: 715.9 },
+  USDT: { name: "TetherUS", color: "#009393", price: 1 },
 };
 const MARKET = ["BNB", "BTC", "ETH", "SOL", "ZEC"];
 
@@ -55,7 +55,7 @@ const I = {
   earn: '<path d="M7 9h10l2 11H5zM9 9V5h6v4M10 15h4M12 13v4"/>',
 };
 const svg = (name, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24">${I[name]}</svg>`;
-const coin = (k) => `<i class="coin" style="background:${COINS[k].color}">${COINS[k].icon}</i>`;
+const coin = (k) => `<img class="coin" src="icons/${k.toLowerCase()}.svg" alt="">`;
 const quick = (list, cls = "") => `<div class="quick ${cls}">${list.map(([i, label, act]) =>
   `<button data-act="${act || "soon"}"><i>${svg(i)}</i>${label}</button>`).join("")}</div>`;
 const PTR = `<div id="ptr">${svg("logo")}</div>`;
