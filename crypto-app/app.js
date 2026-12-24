@@ -34,6 +34,7 @@ function newDay() {
 }
 
 const I = {
+  gift: '<path d="M4 10h16v4H4zM6 14v6h12v-6M12 10v10M12 10C8 10 7 5 10 5q2 0 2 5 0-5 2-5c3 0 2 5-2 5"/>',
   logo: '<path d="M3 19L12 4l9 15zM8 19l4-7 4 7"/>',
   home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
   markets: '<path d="M3 15l6-6 4 4 7-7M15 6h5v5M3 20h18"/>',
@@ -62,8 +63,18 @@ const PTR = `<div id="ptr">${svg("logo")}</div>`;
 
 /* ---------- screens ---------- */
 let tab = "Home", assetsTab = "Overview", side = "buy", pick = "BTC", banner = 0, hint = 0, loading = false;
-const HINTS = ["🔥 BTC is trending now", "🔥 ETH is a top mover", "Search coins", "Practice with virtual funds"];
-const BANNERS = [["USDT", "Practice: buy BTC with virtual USDT", "Trade"], ["ETH", "Try an ETH order with no real money", "Trade"], ["BTC", "Follow your 1,000,000 USDT demo wallet", "Assets"]];
+const HINTS = ["Unlock the GTA VI Sealed Box", "🔥 BTC is trending now", "Darden taps Uber Eats", "Boeing cuts workers", "ASML plans US lobbying push", "🔥 DIA is a top gainer"];
+const promoEnd = Date.now() + (16 * 60 + 49) * 60000; // countdown shown on the second banner
+const countdown = () => {
+  const m = Math.max(0, Math.round((promoEnd - Date.now()) / 60000));
+  return `-- ${Math.floor(m / 60)}H : ${m % 60}M`;
+};
+const BANNERS = [
+  { title: "Extra Bonus", icon: () => coin("USDT"), text: "Trade 10 USDT of Stocks to get<br>1 USDC Token Voucher", button: "Trade", close: true },
+  { title: "Extra Bonus", icon: () => svg("gift", "gift"), text: '<span class="one-line">Claim your 200 USDC 20% Earn Reward</span><small class="left-time"></small>', button: "Claim", close: true },
+  { title: "Referral Tournament", icon: () => svg("gift", "plain"), text: "Refer, Earn and Level Up. Win<br>Up to 1,000 USDC!", button: "Join Now" },
+];
+let bannerClosed = false;
 
 const marketRows = (keys) => `<div class="head"><span>Name</span><span style="margin-left:auto;margin-right:40px">Last Price</span><span>24h chg%</span></div>` +
   keys.map((k) => `<div class="row" data-act="pick" data-coin="${k}">${coin(k)}<div class="name">${k}${COINS[k].live ? " 🔥" : ""}</div>
@@ -73,12 +84,15 @@ const views = {
   Home: () => `<div class="top"><i class="avatar">${svg("logo")}</i>${svg("headset")}
       <div class="switch"><button class="on">Exchange</button><button data-act="soon">Wallet</button></div>${svg("pay")}<span class="badge">${svg("chat")}</span></div>
     ${PTR}<div class="scroll">
-      <div class="search">${svg("search")}<span id="hint">${HINTS[hint]}</span>${svg("scan")}</div>
+      <div class="search">${svg("search")}<span class="hint"><b id="hint">${HINTS[hint]}</b></span>${svg("scan")}</div>
       <div class="total"><div><div class="label" data-act="eye">Est. Total Value (USDT) <span class="muted">${state.hidden ? "⌄" : "⌃"}</span></div>
         ${state.hidden ? "" : '<div class="big" data-v="total"></div><div class="muted pnl" data-v="mad"></div><div class="pnl">Today\'s PNL <span data-v="pnl"></span></div>'}</div>
         <button class="cta" data-act="funds">Add Funds</button></div>
       ${quick([["user", "Referral"], ["rocket", "Launchpool"], ["people", "P2P"], ["ticket", "Rewards<br>Hub"], ["more", "More"]])}
-      <div class="card"><div class="head">Demo tip</div><div class="bonus" id="banner"></div><div class="dots" id="dots"></div></div>
+      ${bannerClosed ? "" : `<div class="card carousel"><div id="track">${[...BANNERS, BANNERS[0]].map((b) => `<div class="slide">
+        <div class="head">${b.title}${b.close ? '<button data-act="closeBanner">✕</button>' : ""}</div>
+        <div class="bonus">${b.icon()}<p>${b.text}</p><button class="chipbtn" data-act="soon">${b.button}</button></div></div>`).join("")}</div>
+        <div class="dots" id="dots"></div></div>`}
       <div class="card"><div class="tabs"><span>Favorites</span><span class="on">Hot</span><span>TradFi</span><span>Alpha</span><span>New</span><span>Gainers</span></div>
         <div class="tabs small"><span class="on">Crypto</span><span>Futures</span><span>Stocks</span></div>${marketRows(MARKET)}</div>
     </div>`,
@@ -131,19 +145,38 @@ function update() {
     else el.textContent = values[el.dataset.v];
   });
 }
-function slide() {
-  const el = $("#banner");
+// the banner slides sideways; a copy of the first slide at the end makes the loop seamless
+function showBanner(animate = false) {
+  const track = $("#track");
+  if (!track) return;
+  track.style.transition = animate ? "transform .4s ease" : "none";
+  track.style.transform = `translateX(${-banner * 100}%)`;
+  $("#dots").innerHTML = BANNERS.map((_, i) => `<b class="${i === banner % BANNERS.length ? "on" : ""}"></b>`).join("");
+  showTimes();
+}
+function showTimes() { document.querySelectorAll(".left-time").forEach((el) => (el.textContent = countdown())); }
+function moveBanner(step) {
+  if (!$("#track")) return;
+  if (banner === BANNERS.length) { banner = 0; showBanner(); }
+  if (step < 0 && banner === 0) { banner = BANNERS.length; showBanner(); }
+  $("#track").getBoundingClientRect(); // apply the jump before animating
+  banner += step;
+  showBanner(true);
+}
+function nextHint() {
+  const el = $("#hint");
+  hint = (hint + 1) % HINTS.length;
   if (!el) return;
-  const [k, text, to] = BANNERS[banner];
-  el.innerHTML = `${coin(k)}<p>${text}</p><button class="chipbtn" data-act="go" data-tab="${to}">Open</button>`;
-  $("#dots").innerHTML = BANNERS.map((_, i) => `<b class="${i === banner ? "on" : ""}"></b>`).join("");
+  el.textContent = HINTS[hint];
+  el.animate([{ transform: "translateY(100%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 350, easing: "ease-out" });
 }
 function render() {
   const top = $(".scroll")?.scrollTop || 0;
   view.innerHTML = views[tab]();
   if ($(".scroll")) $(".scroll").scrollTop = top;
   nav.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
-  slide(); update();
+  if (banner === BANNERS.length) banner = 0;
+  showBanner(); update();
 }
 nav.innerHTML = ["Home", "Markets", "Trade", "Futures", "Assets"].map((n) => `<button data-act="go" data-tab="${n}">${svg(n === "Home" ? "logo" : n.toLowerCase())}${n}</button>`).join("");
 
@@ -165,6 +198,7 @@ const actions = {
   go: (d) => go(d.tab),
   soon: () => toast("Not available in the simulator"),
   funds: () => toast("Virtual wallet: no real deposits"),
+  closeBanner: () => { bannerClosed = true; render(); },
   eye: () => { state.hidden = !state.hidden; save(); render(); },
   atab: (d) => { assetsTab = d.name; render(); },
   pick: (d) => { if (!COINS[d.coin].live) return toast("Demo trading: BTC and ETH only"); pick = d.coin; go("Trade"); },
@@ -225,7 +259,21 @@ setInterval(() => {
   newDay(); update(); save();
 }, 900);
 setInterval(feed, 6000);
-setInterval(() => { banner = (banner + 1) % BANNERS.length; slide(); hint = (hint + 1) % HINTS.length; if ($("#hint")) $("#hint").textContent = HINTS[hint]; }, 4000);
+let bannerTimer = setInterval(() => moveBanner(1), 3000);
+setInterval(nextHint, 4000);
+setInterval(showTimes, 10000);
+
+// swipe the banner with a finger
+let swipeX = null;
+view.addEventListener("touchstart", (e) => { swipeX = e.target.closest(".carousel") ? e.touches[0].clientX : null; }, { passive: true });
+view.addEventListener("touchend", (e) => {
+  if (swipeX === null) return;
+  const dx = e.changedTouches[0].clientX - swipeX;
+  swipeX = null;
+  if (Math.abs(dx) < 40) return;
+  moveBanner(dx < 0 ? 1 : -1);
+  clearInterval(bannerTimer); bannerTimer = setInterval(() => moveBanner(1), 3000);
+});
 
 /* ---------- full height, also as an iPhone Home Screen app ---------- */
 function fit() {
