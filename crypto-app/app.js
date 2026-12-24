@@ -36,10 +36,10 @@ function newDay() {
 const I = {
   logo: '<path d="M3 19L12 4l9 15zM8 19l4-7 4 7"/>',
   home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
-  markets: '<path d="M4 16l5-6 4 3 6-7M14 6h5v5M4 20h16"/>',
-  trade: '<path d="M5 9a8 8 0 0 1 14-2l1 2M19 15a8 8 0 0 1-14 2l-1-2M10 12h4"/>',
-  futures: '<path d="M6 3h12v18H6zM9 8h6M9 12h3"/>',
-  assets: '<path d="M4 6h15v14H4zM4 9h16M15 14h3"/>',
+  markets: '<path d="M3 15l6-6 4 4 7-7M15 6h5v5M3 20h18"/>',
+  trade: '<path d="M5.500 9.500A7 7 0 0 1 18 8M18.500 14.500A7 7 0 0 1 6 16M2.500 11L5 13.500 7.500 11M16.500 13L19 10.500 21.500 13"/><path class="dot" d="M12 9.500l2.500 2.500-2.500 2.500L9.500 12z"/>',
+  futures: '<path d="M19 9.500V3H5v18h8M9 8h6M9 12h3"/><path class="dot" d="M18 14l3.500 3.500L18 21l-3.500-3.500z"/>',
+  assets: '<path d="M4 7V5.500A1.500 1.500 0 0 1 5.500 4H16v3M4 7h16v13H4z"/><path class="dot" d="M15.500 11l2.500 2.500-2.500 2.500L13 13.500z"/>',
   headset: '<path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v5H4zM17 14h3v5h-3z"/>',
   pay: '<path d="M5 19l6-12a4 4 0 1 1 4 6H9"/>',
   chat: '<path d="M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5"/>',
@@ -145,7 +145,7 @@ function render() {
   nav.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   slide(); update();
 }
-nav.innerHTML = ["Home", "Markets", "Trade", "Futures", "Assets"].map((n) => `<button data-act="go" data-tab="${n}">${svg(n.toLowerCase())}${n}</button>`).join("");
+nav.innerHTML = ["Home", "Markets", "Trade", "Futures", "Assets"].map((n) => `<button data-act="go" data-tab="${n}">${svg(n === "Home" ? "logo" : n.toLowerCase())}${n}</button>`).join("");
 
 /* ---------- actions ---------- */
 let sheetTimer, loadTimer;

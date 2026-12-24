@@ -12,11 +12,12 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round
 .scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 24px; scrollbar-width: none; }
 .scroll::-webkit-scrollbar { display: none; }
 
-#nav { display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 0 max(env(safe-area-inset-bottom), 16px); border-top: 1px solid #2b2f3a; }
+#nav { display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 0 max(env(safe-area-inset-bottom), 16px); border-top: 1px solid #2b2f3a; background: #222630; }
 #nav button { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); }
 #nav button.on { color: var(--text); }
-#nav button.on svg { color: var(--accent); }
-#nav svg { width: 23px; height: 23px; }
+#nav button[data-tab="Home"].on svg { color: var(--accent); stroke-width: 2.4; }
+#nav svg { width: 26px; height: 26px; stroke-width: 2; }
+#nav button.on .dot { stroke: var(--accent); fill: none; }
 
 /* pull to refresh */
 #ptr { height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
