@@ -100,3 +100,5 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round
 .bonus p { min-width: 0; }
 .one-line { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .slide { min-width: 0; }
+svg.fire { width: 14px; height: 14px; fill: #e8bc41; stroke: none; vertical-align: -2px; margin-left: 4px; }
+.search .hint svg.fire { width: 15px; height: 15px; margin: 0 5px 0 0; }

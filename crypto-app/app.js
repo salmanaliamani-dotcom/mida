@@ -63,7 +63,9 @@ const PTR = `<div id="ptr">${svg("logo")}</div>`;
 
 /* ---------- screens ---------- */
 let tab = "Home", assetsTab = "Overview", side = "buy", pick = "BTC", banner = 0, hint = 0, loading = false;
-const HINTS = ["Unlock the GTA VI Sealed Box", "🔥 BTC is trending now", "Darden taps Uber Eats", "Boeing cuts workers", "ASML plans US lobbying push", "🔥 DIA is a top gainer"];
+// flame with a drop cut out of it
+const FIRE = '<svg class="fire" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12.500 1C13.500 4.500 16 6 18 8.200c2 2.200 3 4.300 3 6.800 0 4.700-4 8-9 8s-9-3.300-9-8c0-3 1.500-5.800 4-7.500.200 1.500.800 2.700 2 3.300C9 7 10 3.500 12.500 1zM12 12c-1.500 2-3.200 3.500-3.200 5.500a3.200 3.200 0 0 0 6.400 0c0-2-1.700-3.500-3.200-5.500z"/></svg>';
+const HINTS = ["Unlock the GTA VI Sealed Box", FIRE + "BTC is trending now", "Darden taps Uber Eats", "Boeing cuts workers", "ASML plans US lobbying push", FIRE + "DIA is a top gainer"];
 const promoEnd = Date.now() + (16 * 60 + 49) * 60000; // countdown shown on the second banner
 const countdown = () => {
   const m = Math.max(0, Math.round((promoEnd - Date.now()) / 60000));
@@ -77,7 +79,7 @@ const BANNERS = [
 let bannerClosed = false;
 
 const marketRows = (keys) => `<div class="head"><span>Name</span><span style="margin-left:auto;margin-right:40px">Last Price</span><span>24h chg%</span></div>` +
-  keys.map((k) => `<div class="row" data-act="pick" data-coin="${k}">${coin(k)}<div class="name">${k}${COINS[k].live ? " 🔥" : ""}</div>
+  keys.map((k) => `<div class="row" data-act="pick" data-coin="${k}">${coin(k)}<div class="name">${k}${COINS[k].live || k === "BNB" ? FIRE : ""}</div>
     <div class="num"><span data-v="price-${k}"></span><small data-v="mad-${k}"></small></div><div class="chg" data-v="chg-${k}"></div></div>`).join("");
 
 const views = {
@@ -167,7 +169,7 @@ function nextHint() {
   const el = $("#hint");
   hint = (hint + 1) % HINTS.length;
   if (!el) return;
-  el.textContent = HINTS[hint];
+  el.innerHTML = HINTS[hint];
   el.animate([{ transform: "translateY(100%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 350, easing: "ease-out" });
 }
 function render() {
