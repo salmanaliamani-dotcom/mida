@@ -81,3 +81,11 @@ svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; s
 .services svg { width: 27px; height: 27px; }
 .item.danger, .item.danger svg { color: #be123c; justify-content: center; }
 .item.danger .grow { flex: none; }
+.ic .hole { fill: #fff; stroke: none; }
+.services .ic .w, .services .ic .hole { stroke: #2a3a55; }
+.services .ic .hole { fill: #2a3a55; stroke: none; }
+.ic .cut { fill: none; stroke: #2a3a55; stroke-width: 2.4; }
+.grid button { min-height: 92px; gap: 14px; }
+.grid button svg { width: 34px; height: 34px; }
+.row-login .face svg { width: 32px; height: 32px; }
+.clear { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; background: var(--main); color: #fff; font-size: 12px; font-weight: 800; }

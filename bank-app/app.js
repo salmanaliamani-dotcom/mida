@@ -24,23 +24,23 @@ const I = {
 // Filled and detailed icons (24 x 24). ".f" = solid shape, ".w" = white detail on a solid shape.
 const F = (d) => `<path class="f" d="${d}"/>`, W = (d) => `<path class="w" d="${d}"/>`, L = (d) => `<path d="${d}"/>`;
 Object.assign(I, {
-  cards: F("M6 4h15a1 1 0 0 1 1 1v9h-2V7H6z") + F("M3 8h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z") + W("M2 12h17M5 16.500h5"),
-  estate: F("M2 16l3-2 5 1h4c2 0 2 2.500 0 2.500h-3 5l4-2.500c2-.5 3 1 1.500 2.500L16 21H8l-3-1-3 1z") + F("M14 3a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM8 8a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z"),
-  refill: F("M7 4h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10 1.500h4V4h-4z") + W("M8.500 7h7v11h-7z") + F("M10 12h4v5h-4z"),
-  bills: F("M7 2h13v20l-2.200-1.500L15.600 22l-2.100-1.500L11.300 22 9.200 20.500 7 22zM3 4h3v7H3z") + W("M10 7h7M10 11h7M10 15h4"),
-  transfer: F("M3 7h13V3.500L22 8.500l-6 5V10H3zM21 14H8v-3.500L2 15.500l6 5V17h13z"),
-  car: F("M5 4h14l2.500 7a2 2 0 0 1 1 1.800V19h-3v2.500h-3V19h-9v2.500h-3V19h-3v-6.200A2 2 0 0 1 2.500 11z") + W("M6.500 6.500h11L19 10H5zM5 15h2.500M16.500 15H19"),
+  cards: F("M7 3h15v12h-2V5H7z") + F("M4.500 5.500h15v12h-2v-10h-13z") + F("M3.500 8h12A1.500 1.500 0 0 1 17 9.500v10a1.500 1.500 0 0 1-1.500 1.500h-12A1.500 1.500 0 0 1 2 19.500v-10A1.500 1.500 0 0 1 3.500 8z") + W("M3.500 17.500h12M5 11.500h.01"),
+  estate: F("M2 14l3-1.200c2-.8 4-.5 6 .7l3 .5c1.500.4 1.300 2.200-.3 2.200H10l4 .3 5.500-3c1.800-.8 3 .9 1.700 2L15 20.500c-1 .7-2 .9-3 .6L6 19.500 2 21z") + F("M13 5.500a3.200 3.200 0 1 0 0 6.400 3.200 3.200 0 0 0 0-6.400zM18 3a2.300 2.300 0 1 0 0 4.600A2.300 2.300 0 0 0 18 3z") + L("M11 1v3M13.500 .5V4M16 1v1"),
+  refill: F("M7.500 5h9A1.500 1.500 0 0 1 18 6.500v15a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 6 21.500v-15A1.500 1.500 0 0 1 7.500 5zM14 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM10 2.500a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400z") + '<path class="hole" d="M8 8h8v6c-3 2-5-2-8 0z"/>' + W("M12 20.500h.01"),
+  bills: F("M8 2h11a2 2 0 0 1 2 2v18l-3.200-2.500L14.500 22l-3.200-2.500L8 22zM3 5.500a2.500 2.500 0 0 1 3.500-2.300V14H3z") + W("M11.500 7h6M11.500 11h6M11.500 15h6"),
+  transfer: F("M2 6.500h14V3l6 5-6 5V9.500H2zM22 14.500H8V11l-6 5 6 5v-3.500h14z"),
+  car: F("M7 4h10c1.500 0 2.200.8 2.700 2.200L21 10a2.500 2.500 0 0 1 1 2v6a1 1 0 0 1-1 1v2a1 1 0 0 1-1 1h-1.500a1 1 0 0 1-1-1v-2h-11v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2a1 1 0 0 1-1-1v-6a2.500 2.500 0 0 1 1-2l1.300-3.800C4.800 4.800 5.500 4 7 4z") + '<path class="hole" d="M7.300 6h9.4L18 10H6zM6 13a1.700 1.700 0 1 0 0 3.400A1.700 1.700 0 0 0 6 13zM18 13a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400z"/>',
   atm: L("M3 3h18v6h-3M6 9H3V3M7 7h10M8 7v7h2v-3M10 11v7a1.500 1.500 0 0 0 3 0v-4M13 14a1.500 1.500 0 0 1 3 0v1M16 7v11l-2 4H9l-2-4"),
   pos: L("M7 3h10v6H7zM4 9h16l1 12H3zM7 13h2M11 13h2M15 13h2M7 17h2M11 17h2M15 17h2"),
   cart: L("M3 3h18v13H3zM8 21h8M12 16v5M7 7h2l2 6h6l1-4H9.500M11 15h.01M16 15h.01"),
   contactless: L("M4 3h9v18H4zM8 18h1M16 8q2 4 0 8M19 6q3 6 0 12"),
   pin: L("M8 9V6a4 4 0 0 1 8 0v3M4 10h16v11H4zM8 15.500h.01M12 15.500h.01M16 15.500h.01"),
   oppose: L("M3 4h13v16H3zM3 8h13M14 12l7 7M21 12l-7 7"),
-  building: F("M4 21V9h4V3h8v6h4v12h-6v-3h-4v3z") + W("M7 12h1M7 15h1M11.500 7h1M11.500 11h1M11.500 14h1M16 12h1M16 15h1"),
-  safe: F("M12 2l9 3v6c0 6-4 9-9 11-5-2-9-5-9-11V5z") + W("M7.500 12l3 3 6-6"),
-  place: F("M12 2a6 6 0 0 0-6 6c0 4 6 14 6 14s6-10 6-14a6 6 0 0 0-6-6z") + W("M12 7.500v.01"),
-  group: F("M7 5a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM17 5a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM3 11h8v6H9v4H5v-4H3zM13 11h8v6h-2v4h-4v-4h-2z"),
-  faceid: L("M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8 8.500v2M16 8.500v2M12 8.500v4.500h-1M8.500 16q3.500 2.800 7 0"),
+  building: F("M4 5l8-3v18h1V4l7 3v13h1.500v2h-19v-2H4z") + W("M7 7h.01M9.500 7h.01M7 10h.01M9.500 10h.01M7 13h.01M9.500 13h.01M7 16h.01M9.500 16h.01M15.500 9h.01M17.500 9h.01M15.500 12h.01M17.500 12h.01M15.500 15h.01M17.500 15h.01"),
+  safe: F("M12 1.500L21 5v6c0 6-4 10-9 11.500C7 21 3 17 3 11V5z") + '<path class="cut" d="M7.500 12l3 3 6-6.500"/>',
+  place: F("M12 1.500A6.500 6.500 0 0 0 5.500 8c0 4.500 4.500 9 6.500 15 2-6 6.500-10.500 6.500-15A6.500 6.500 0 0 0 12 1.500z") + '<path class="hole" d="M12 5.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z"/>',
+  group: F("M4 3a2.200 2.200 0 1 0 0 4.400A2.200 2.200 0 0 0 4 3zM12 3a2.200 2.200 0 1 0 0 4.400A2.200 2.200 0 0 0 12 3zM20 3a2.200 2.200 0 1 0 0 4.400A2.200 2.200 0 0 0 20 3zM1 10a1.500 1.500 0 0 1 1.500-1.500h19A1.500 1.500 0 0 1 23 10v8h-5v-4h-1v8h-3v-4h-4v4H7v-8H6v4H1z"),
+  faceid: L("M2.500 8A9 9 0 0 1 8 2.500M16 2.500A9 9 0 0 1 21.500 8M21.500 16a9 9 0 0 1-5.500 5.500M8 21.500A9 9 0 0 1 2.500 16M8 8.500v2.200M16 8.500v2.200M12.500 8.500v5h-1.300M8.500 16q3.500 2.800 7 0"),
   person: F("M12 3a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM3 21c0-4 4-7 9-7s9 3 9 7z"),
   cheque: L("M2 6h20v12H2zM5 10h9M5 14h5M15 14h4"),
   people: F("M12 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM5 8a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM19 8a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM7 20c0-9 10-9 10 0zM1 20c0-4 2-6 6-5l-2 5zM23 20c0-4-2-6-6-5l2 5z"),
@@ -72,14 +72,14 @@ const bar = (right) => `<div class="top"><button data-act="drawer">${svg("menu")
 
 const screens = {
   login: () => `<div class="login">${bar(svg("shield"))}<h1>${t("welcome")}</h1>
-    <div class="glass"><h2>${t("auth")}</h2><div class="field">${svg("person")}<div>${USER}<br>******0</div></div>
+    <div class="glass"><h2>${t("auth")}</h2><div class="field">${svg("person")}<div>${USER}<br>******0</div><button class="clear" data-act="soon" aria-label="clear">✕</button></div>
       <div class="field">${svg("lock")}<span>No password needed</span></div></div>
     <div class="row-login"><button class="primary" data-act="login">${t("login")}</button><button class="face" data-act="faceid">${svg("faceid")}</button></div>
     <h2>${t("services")}</h2><div class="services">${[["building", "Portail Immobilier"], ["safe", "Assurances"], ["place", "Agences"], ["group", "Partenaires"]].map(([i, n]) => `<button data-act="soon">${svg(i)}${n}</button>`).join("")}</div></div>`,
 
   home: () => `${bar(`<button data-act="logout">${svg("power")}</button>`)}<div class="scroll"><div class="hello">${t("hello")} ${USER} !</div>
     <div class="panel">Demo account<br>Balance<strong>${state.show ? BALANCE : "****"}</strong><button data-act="eye">${svg("eye")}</button></div>
-    <div class="grid">${[["cards", "My Cards", "cards"], ["estate", "Mon espace immobilier"], ["refill", "Perform a Refill"], ["bills", "Pay your bills"], ["transfer", "Currency converter", "rates"], ["car", 'Pay the "Vignette"']].map(([i, n, to]) =>
+    <div class="grid">${[["cards", "My Cards", "cards"], ["estate", "Mon espace immobilier"], ["refill", "Perform a Refill"], ["bills", "Pay your bills"], ["transfer", "Make a transfer"], ["car", 'Pay the "Vignette"']].map(([i, n, to]) =>
       `<button data-act="${to ? "go" : "soon"}" data-to="${to}">${svg(i)}${n}</button>`).join("")}</div>
     <button class="outline" data-act="soon">DISCOVER OUR BANKING PRODUCTS</button></div>`,
 
@@ -115,7 +115,7 @@ const MENU = [
   ["My Accounts", ["My Check Accounts", "My Savings Accounts", "Mes Comptes à l'étranger"]],
   ["My Bank Relationship", ["My Relationship Circle", "My Cards:cards", "My Loans", "My Direct Debits", "My Securities Portfolio", "My Bancassurance", "My Checks", "My Bills of Exchange (LCN)"]],
   ["My Allocations", ["Touristic Allocation", "E-commerce Allocation"]],
-  ["My Services", ["Settings:language", "Loan Simulation"]],
+  ["My Services", ["Exchange rate:rates", "Settings:language", "Loan Simulation"]],
   ["My Online Requests", ["SOS Assistance", "Request to resend the PIN code", "Branch Modification", "Foreign Currency Order"]],
   ["My E-Documents", ["E-Documents"]],
   ["Contacts & Info", ["Guides Bancaires", "Contact My Advisor", "Your feedback matters"]],
