@@ -89,3 +89,4 @@ svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; s
 .grid button svg { width: 34px; height: 34px; }
 .row-login .face svg { width: 32px; height: 32px; }
 .clear { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; background: var(--main); color: #fff; font-size: 12px; font-weight: 800; }
+.acct { display: block; color: var(--alt); font-weight: 600; letter-spacing: .5px; margin: 2px 0 4px; }

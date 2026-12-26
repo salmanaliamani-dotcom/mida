@@ -78,7 +78,7 @@ const screens = {
     <h2>${t("services")}</h2><div class="services">${[["building", "Portail Immobilier"], ["safe", "Assurances"], ["place", "Agences"], ["group", "Partenaires"]].map(([i, n]) => `<button data-act="soon">${svg(i)}${n}</button>`).join("")}</div></div>`,
 
   home: () => `${bar(`<button data-act="logout">${svg("power")}</button>`)}<div class="scroll"><div class="hello">${t("hello")} ${USER} !</div>
-    <div class="panel">Demo account<br>Balance<strong>${state.show ? BALANCE : "****"}</strong><button data-act="eye">${svg("eye")}</button></div>
+    <div class="panel">Demo account<span class="acct">0000000000000000</span>Balance<strong>${state.show ? BALANCE : "****"}</strong><button data-act="eye">${svg("eye")}</button></div>
     <div class="grid">${[["cards", "My Cards", "cards"], ["estate", "Mon espace immobilier"], ["refill", "Perform a Refill"], ["bills", "Pay your bills"], ["transfer", "Make a transfer"], ["car", 'Pay the "Vignette"']].map(([i, n, to]) =>
       `<button data-act="${to ? "go" : "soon"}" data-to="${to}">${svg(i)}${n}</button>`).join("")}</div>
     <button class="outline" data-act="soon">DISCOVER OUR BANKING PRODUCTS</button></div>`,
