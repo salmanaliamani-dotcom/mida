@@ -74,3 +74,10 @@ svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; s
 .result { margin: 18px 0 8px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; font-size: 18px; font-weight: 700; }
 #toast { position: absolute; left: 24px; right: 24px; bottom: 56px; z-index: 8; background: #17302e; color: #fff; border-radius: 10px; padding: 11px; text-align: center; }
 #mark { position: absolute; z-index: 9; bottom: max(env(safe-area-inset-bottom), 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: #fbbf24; color: #000; font-size: 12px; font-weight: 800; border-radius: 20px; padding: 3px 12px; pointer-events: none; }
+.ic .f { fill: currentColor; stroke: none; }
+.ic .w { fill: none; stroke: #fff; stroke-width: 1.5; }
+.ic .hole { fill: #fff; stroke: none; }
+.grid button svg { width: 28px; height: 28px; }
+.services svg { width: 27px; height: 27px; }
+.item.danger, .item.danger svg { color: #be123c; justify-content: center; }
+.item.danger .grow { flex: none; }
