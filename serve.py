@@ -9,7 +9,7 @@ from functools import partial
 
 PORT = 8000
 ROOT = os.path.dirname(os.path.abspath(__file__))
-APPS = {"trade-app": "Trade", "crypto-app": "Crypto", "broker-app": "Broker"}
+APPS = {"trade-app": "Trade", "crypto-app": "Crypto", "broker-app": "Broker", "bank-app": "Demo bank"}
 MENU = (
     '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     '<title>Simulators</title><body style="background:#111;font:22px sans-serif;text-align:center;padding-top:80px">'
