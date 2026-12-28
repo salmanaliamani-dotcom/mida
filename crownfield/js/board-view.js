@@ -15,6 +15,7 @@ function loadArt(id) {
   if (!artCache.has(id)) {
     artCache.set(id, new Promise((res) => {
       const img = new Image();
+      img.crossOrigin = 'anonymous'; // keeps the canvas texture usable even if the host serves images cross-origin
       img.onload = () => res(img); img.onerror = () => res(null);
       img.src = cardArt(id);
     }));
