@@ -37,6 +37,7 @@ export function attackTarget(g, p, lane) {
 export function hitCreature(g, c, amount, source, kind) {
   if (!c || c.hp <= 0 || c.dead) return 0;
   if (kind === 'combat' && c.defender) amount = Math.max(0, amount - 1);
+  if (kind === 'ability' && g.s.rules.landPowers && g.s.lanes[c.lane] === 'swamp') amount = Math.max(0, amount - 1); // Mire
   const absorbed = Math.min(c.shield, amount);
   c.shield -= absorbed;
   amount -= absorbed;
@@ -49,6 +50,7 @@ export function hitCreature(g, c, amount, source, kind) {
 export function damageHero(g, p, amount, source, kind) {
   const pl = g.s.players[p];
   if (amount <= 0) return 0;
+  if (kind === 'combat' && source && g.s.rules.landPowers && g.s.lanes[source.lane] === 'sand') amount += 1; // Dust Storm
   pl.hp -= amount;
   g.emit('herodamage', { p, amount, hp: pl.hp, combat: kind === 'combat' });
   if (kind === 'combat' && source && EFFECTS[source.id]?.onDealDamage) EFFECTS[source.id].onDealDamage(g, source, amount);

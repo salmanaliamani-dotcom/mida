@@ -108,6 +108,7 @@ function liveText(s, c) {
   if (s.burrow) bits.push('Burrowed (avoids the next attack)');
   if (s.taunt) bits.push('Taunt');
   if (s.home) bits.push('Home land +1 Health');
+  if (s.land) bits.push(`Standing on ${LAND_INFO[s.land].name} (${LAND_INFO[s.land].power}: ${LAND_INFO[s.land].text})`);
   if (s.sick && !s.frozen) bits.push('Summoned this turn — can attack next turn');
   if (s.token) bits.push('Token (leaves no card in the graveyard)');
   if (c.hp === 0) bits.push('Printed Health is 0');
@@ -311,6 +312,7 @@ builders.settings = () => {
       toggle('fastAnimations', 'Fast animations', 'Speeds up battle animations', () => setTimeScale(settings.fastAnimations ? 1.8 : 1))),
     h('div', { class: 'section-title' }, 'Rules'),
     h('div', { class: 'panel' },
+      toggle('landPowers', 'Land powers', 'Each land gives its own bonus to the creature standing on it (Grass heals, Corn +1 Attack, Swamp resists spells, Sand hits the hero harder). Applies to new matches.'),
       toggle('landAffinity', 'Home-land bonus', 'A creature summoned on its home land gets +1 Health. Applies to new matches.')),
     h('div', { class: 'section-title' }, 'Data'),
     h('div', { class: 'panel' },
@@ -327,13 +329,14 @@ builders.rules = () => {
     h('div', { class: 'panel', html: `
       <p><b>Goal.</b> Both heroes start with <b>25 HP</b>. Reduce the enemy hero to 0.</p>
       <p><b>Your turn.</b> You draw a card, your mana refills (it grows by 1 each turn, up to 10) and you get <b>2 Action Points</b>. Playing a card costs its mana <i>and</i> 1 Action Point, so you play at most two cards a turn.</p>
-      <p><b>Lanes.</b> The table has four lanes. Each player can have one creature per lane. Drag a creature card onto a free lane to summon it.</p>
+      <p><b>Lanes.</b> The table has four lanes, each a different land. Each player can have one creature per lane. Drag a creature card onto a free lane: the card lands on the table and the creature rises out of it.</p>
       <p><b>Attacking.</b> Tap one of your glowing creatures, then tap it again (or its target). It attacks down its lane: the creature facing it, or the enemy hero if the lane is empty. Both creatures deal their Attack to each other. A creature cannot attack on the turn it is summoned (unless it has Charge).</p>
       <p><b>Spells.</b> Drag a spell onto its target — a creature, a hero portrait, or anywhere on the table if it needs no target.</p>
       <p><b>Running out.</b> Hands hold 8 cards. With an empty deck you take growing fatigue damage each draw.</p>` }),
     h('div', { class: 'section-title' }, 'The four lands'),
     h('div', { class: 'land-row' }, Object.entries(LAND_INFO).map(([k, v]) => h('div', { style: `background-image:url(assets/textures/lane_${k}.webp)` }, h('span', {}, v.name)))),
-    h('p', { class: 'hint' }, 'Every creature has a home land (shown in the card inspector). Summon it there for +1 Health. You can switch this rule off in Settings.'),
+    h('div', { class: 'panel', style: 'margin-top:10px', html: `<ul>${Object.values(LAND_INFO).map((v) => `<li><b style="color:${v.color}">${v.name} — ${v.power}.</b> ${esc(v.text)}</li>`).join('')}<li><b>Home land.</b> Every creature also has a home land (shown in the card inspector). Summon it there for +1 Health.</li></ul>` }),
+    h('p', { class: 'hint' }, 'Both land rules can be switched off in Settings.'),
     h('div', { class: 'section-title' }, 'Keywords'),
     h('div', { class: 'panel', html: `<ul>${Object.values(KEYWORDS).map((k) => `<li><b>${k.name}.</b> ${esc(k.text)}</li>`).join('')}
       <li><b>Freeze.</b> A frozen creature cannot attack or strike back until the end of its owner's next turn.</li>

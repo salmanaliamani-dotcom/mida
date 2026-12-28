@@ -1,7 +1,7 @@
 // Battle screen controller: owns the Game, turns player input into engine
 // actions, and plays the engine's events back as animation, sound and HUD updates.
 import { Game } from './game-engine.js';
-import { CARD, CARDS, cardImg, cardThumb, cardArt } from './card-system.js';
+import { CARD, CARDS, LAND_INFO, cardImg, cardThumb, cardArt } from './card-system.js';
 import { chooseAction, applyAction, DIFFICULTY } from './ai-system.js';
 import { deckList, decks } from './deck-system.js';
 import { attackBlockReason } from './combat-system.js';
@@ -57,26 +57,27 @@ export class Battle {
   }
   onResize() {
     if (currentScreen() !== 'battle') return;
-    this.scene.setMode('battle', this.insets()); this.scene.frame(true); this.layoutHand();
+    this.scene.setMode('battle', this.insets()); this.scene.frame(true); this.layoutHand(); this.board.showLandSigns();
   }
 
   // ------------------------------------------------------------ match setup
   async start(cfg) {
     const token = ++this.token;
     this.cfg = cfg; this.mode = cfg.mode; this.difficulty = cfg.difficulty || 'normal'; this.aiPassive = false;
-    const names = cfg.mode === 'local' ? ['Player 1', 'Player 2'] : [profile.name, cfg.mode === 'practice' ? 'Sparring Partner' : `${DIFFICULTY[this.difficulty].label} AI`];
+    const names = cfg.mode === 'local' ? ['Player 1', 'Player 2'] : [profile.name, 'Baron Bog'];
     this.avatars = [profile.avatar, cfg.mode === 'local' ? 'frost_dragon' : AI_AVATARS[Math.floor(Math.random() * AI_AVATARS.length)]];
     if (this.avatars[1] === this.avatars[0]) this.avatars[1] = 'tree_guardian';
     const d1 = deckList(cfg.deck1), d2 = cfg.deck2 ? deckList(cfg.deck2) : decks.aiDeck();
     const first = cfg.mode === 'practice' ? 0 : Math.random() < 0.5 ? 0 : 1;
-    this.g = Game.create({ decks: [d1, d2], names, first, rules: { landAffinity: settings.landAffinity } });
+    this.g = Game.create({ decks: [d1, d2], names, first, rules: { landAffinity: settings.landAffinity, landPowers: settings.landPowers } });
     this.g.takeEvents();
     this.view = cfg.mode === 'local' ? first : 0;
     this.over = false; this.busy = true; this.extraFlag = false;
     this.sel = this.pending = this.attacker = null;
     $('#modals').replaceChildren(); $$('.pass-screen').forEach((e) => e.remove());
     this.el.banner.replaceChildren(); $('#floaters').replaceChildren(); $('#reveal').replaceChildren();
-    this.board.reset(); this.board.setView(this.view);
+    this.board.reset(); this.board.setView(this.view); this.board.showLandSigns(settings.landPowers);
+    this.chars = this.app.chars; this.chars.reset(); this.chars.setBattle(true); this.chars.setView(this.view);
     preloadArt([...new Set([...d1, ...d2])]);
     go('battle');
     audio.music('battle');
@@ -99,12 +100,13 @@ export class Battle {
   quit() {
     this.token++; this.over = true; this.busy = false; this.clearSelection();
     this.board.reset(); $$('.pass-screen').forEach((e) => e.remove());
+    this.app.chars.reset(); this.app.chars.setBattle(false); this.app.chars.setView(0);
     go('menu');
   }
 
   // ------------------------------------------------------------ rendering from state
   renderAll() {
-    this.board.setView(this.view);
+    this.board.setView(this.view); this.chars.setView(this.view);
     this.board.sync(this.g);
     for (const st of this.board.standees.values()) st.draw();
     this.cnt = { hand: this.P.map((p) => p.hand.length), deck: this.P.map((p) => p.deck.length), grave: this.P.map((p) => p.grave.length) };
@@ -125,6 +127,7 @@ export class Battle {
     $('#my-deck').textContent = c.deck[v]; $('#my-grave').textContent = c.grave[v];
     $('#foe-hand').textContent = c.hand[f]; $('#foe-deck').textContent = c.deck[f]; $('#foe-grave').textContent = c.grave[f];
     this.board.setPiles(c.deck[v], c.grave[v], c.deck[f], c.grave[f]);
+    this.chars.of(0).setCards(c.hand[0]); this.chars.of(1).setCards(c.hand[1]);
   }
 
   setMana(p, mana, maxMana, ap) {
@@ -241,6 +244,7 @@ export class Battle {
     d.el.style.setProperty('--tilt', `${Math.max(-14, Math.min(14, (e.clientX - d.lastX) * 1.2))}deg`); d.lastX = e.clientX;
     const pk = this.board.pick(e.clientX, e.clientY);
     this.board.hoverSlot(pk.slot ? pk.slot.lane : null, 0);
+    if (pk.slot && CARD[d.id].type === 'creature' && this.g.s.rules.landPowers) { const L = LAND_INFO[this.g.s.lanes[pk.slot.lane]]; this.el.tip.textContent = `${L.name} — ${L.power}: ${L.short.toLowerCase()}`; }
   }
   cardUp(e) {
     const d = this.drag; if (!d) return;
@@ -369,7 +373,7 @@ export class Battle {
     const c = this.g.creatureByUid(uid); if (!c) return;
     const mine = c.owner === this.view;
     const why = mine && this.myTurn() ? attackBlockReason(this.g, c) : null;
-    openInspect(c.id, { live: this.g.snap(c), hint: why ? `Cannot attack right now: ${why}.` : null });
+    openInspect(c.id, { live: { ...this.g.snap(c), land: this.g.s.rules.landPowers ? this.g.s.lanes[c.lane] : null }, hint: why ? `Cannot attack right now: ${why}.` : null });
   }
 
   boardTap(x, y) {
@@ -492,6 +496,7 @@ export class Battle {
         if (this.mode === 'local' && e.p !== v) { await this.passScreen(e.p); this.view = e.p; this.renderAll(); }
         const mine = e.p === this.view && this.isHuman(e.p);
         this.setMana(e.p, e.mana, e.maxMana, e.ap);
+        this.chars.setActive(e.p); this.chars.lookAtLane(0, null); this.chars.lookAtLane(1, null);
         $('#turn-label').textContent = `TURN ${Math.max(1, Math.ceil(e.turn / 2))}`;
         this.el.me.classList.toggle('active-turn', e.p === this.view); this.el.foe.classList.toggle('active-turn', e.p !== this.view);
         const extra = this.extraFlag; this.extraFlag = false;
@@ -513,6 +518,7 @@ export class Battle {
         const el = $(`.hcard[data-uid="${e.uid}"]`, this.el.hand);
         if (el) { el.classList.remove('dragging', 'selected'); el.classList.add('leaving'); setTimeout(() => el.remove(), 300); this.layoutHand(); }
         if (e.kind === 'spell') audio.sfx('spell');
+        this.chars.of(e.p).play(); this.chars.lookAtLane(e.p, e.lane);
         if (e.p !== v || !this.isHuman(e.p)) await this.reveal(e.id); else if (e.kind === 'spell') await sleep(160);
         break;
       }
@@ -528,6 +534,7 @@ export class Battle {
         this.setHp(e.p, e.hp, 'down'); this.heroFloat(e.p, `-${e.amount}`, 'dmg');
         const el = this.heroEl(e.p); el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt');
         this.scene.shake(0.3); audio.sfx('herohit');
+        this.chars.of(e.p).hurt(); if (e.amount >= 3) this.chars.of(1 - e.p).cheer();
         if (this.mode === 'ai' && e.p === 1) { profile.stats.damageDealt += e.amount; saveProfile(); }
         await sleep(300);
         break;
@@ -548,7 +555,7 @@ export class Battle {
       case 'haste': B.get(e.uid)?.update(e.c); B.statusFx(e.uid, 'haste'); B.note(e.uid, 'SPEED +2', 'buff'); audio.sfx('buff'); await sleep(280); break;
       case 'dodge': B.dodge(e.uid); audio.sfx('dodge'); await sleep(420); break;
       case 'destroy': B.statusFx(e.uid, 'destroy'); B.note(e.uid, 'DESTROYED', 'dmg'); audio.sfx('shadow'); await sleep(260); break;
-      case 'attack': audio.sfx('attack'); await B.attack(e.uid, e.target, e.lane); break;
+      case 'attack': audio.sfx('attack'); this.chars.lookAtLane(e.owner, e.lane); await B.attack(e.uid, e.target, e.lane); break;
       case 'death': {
         await sleep(150); audio.sfx('death');
         await B.die(e.uid);
@@ -645,6 +652,7 @@ export class Battle {
     this.finished = this.g; this.over = true; this.busy = false;
     this.clearSelection(); this.updateHud();
     const w = this.g.s.winner, solo = this.mode !== 'local', won = w === 0;
+    this.chars.of(w).setMood(1); this.chars.of(1 - w).setMood(-1);
     if (this.mode === 'ai') this.record(won);
     const good = !solo || won;
     setTimeout(() => audio.sfx(good ? 'victory' : 'defeat'), 300);

@@ -8,7 +8,7 @@ import * as Combat from './combat-system.js';
 
 export const DEFAULT_RULES = {
   startHp: 25, deckSize: 40, handSize: 5, maxHand: 8, apPerTurn: 2, maxMana: 10, startMana: 1,
-  landAffinity: true,
+  landAffinity: true, landPowers: true,
 };
 
 const deepCopy = globalThis.structuredClone ? (o) => structuredClone(o) : (o) => JSON.parse(JSON.stringify(o));
@@ -101,6 +101,7 @@ export class Game {
     if (s.winner !== null) return false;
     const p = s.active, pl = s.players[p];
     for (const c of this.creaturesOf(p)) EFFECTS[c.id]?.onTurnEnd?.(this, c);
+    if (s.rules.landPowers) for (const c of this.creaturesOf(p)) if (s.lanes[c.lane] === 'grass' && c.hp < c.maxHp) this.healCreature(c, 1); // Regrowth
     for (const c of this.creaturesOf(p)) {
       c.tempAtk = 0;
       if (c.tempHp) { c.maxHp -= c.tempHp; c.hp = Math.min(c.hp, c.maxHp); c.tempHp = 0; }
@@ -230,6 +231,7 @@ export class Game {
       sick: !kw.includes('charge'), attacks: 0, maxAttacks: 1,
     };
     if (s.rules.landAffinity && card.land === s.lanes[lane]) { c.home = true; c.maxHp += 1; c.hp += 1; }
+    if (s.rules.landPowers && s.lanes[lane] === 'corn') c.atk += 1; // Harvest (creatures never change lanes)
     pl.board[lane] = c;
     if (s.active === p) this.applyTurnBuff(c);
     this.emit('summon', { c: this.snap(c), src });

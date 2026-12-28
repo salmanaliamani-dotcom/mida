@@ -10,7 +10,9 @@ import { settings } from './storage.js';
 
 export const LANE_W = 1.5, LANE_GAP = 0.16, LANE_LEN = 5.2, SLOT_Z = 1.5;
 export const laneX = (l) => (l - 1.5) * (LANE_W + LANE_GAP);
-const TABLE = { hw: 6.0, hd: 3.95, ch: 1.05, floorY: -3.4 };
+const TABLE = { hw: 6.0, hd: 3.55, ch: 1.0, floorY: -3.4 };
+/** Distance from the table centre to where each player sits. */
+export const SEAT_Z = TABLE.hd + 1.2;
 const LAND_KEYS = ['grass', 'corn', 'swamp', 'sand'];
 
 export const QUALITY = {
@@ -98,7 +100,7 @@ export class Scene3D {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x07060e);
-    this.scene.fog = new THREE.Fog(0x07060e, 30, 70);
+    this.scene.fog = new THREE.Fog(0x0b0814, 38, 86);
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, 200);
     this.clock = new THREE.Clock();
     this.time = { value: 0 };
@@ -119,6 +121,7 @@ export class Scene3D {
 
     this.buildMaterials();
     this.buildRoom();
+    this.buildHall();
     this.buildTable();
     this.buildChairs();
     this.buildLanes(Q.density);
@@ -235,14 +238,122 @@ export class Scene3D {
     const cols = [0xffb45a, 0xff8f3a, 0xffd98a, 0x9c6bff, 0x6aa8ff];
     for (let i = 0; i < 46; i++) {
       const m = new THREE.SpriteMaterial({ map: dot, color: cols[i % cols.length], transparent: true, opacity: 0.1 + Math.random() * 0.22, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-      const s = new THREE.Sprite(m), a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 16;
-      s.position.set(Math.cos(a) * r, 2 + Math.random() * 16, Math.sin(a) * r);
-      s.scale.setScalar(1.6 + Math.random() * 3.6);
+      const s = new THREE.Sprite(m), a = Math.random() * Math.PI * 2, r = 17 + Math.random() * 8;
+      s.position.set(Math.cos(a) * r, 1 + Math.random() * 11, Math.sin(a) * r);
+      s.scale.setScalar(0.5 + Math.random() * 1.4);
       s.userData.ph = Math.random() * 6.28; s.userData.o = m.opacity;
       bokeh.add(s);
     }
     this.scene.add(bokeh);
     this.updaters.push((dt, t) => { for (const s of bokeh.children) s.material.opacity = s.userData.o * (0.75 + 0.25 * Math.sin(t * 1.3 + s.userData.ph)); });
+  }
+
+
+  // ------------------------------------------------------------ the royal game hall
+  buildHall() {
+    const R = 27, H = 17, y0 = TABLE.floorY, M = this.mat;
+    const hall = new THREE.Group();
+    const wallTex = canvasTex(512, 1024, (g, w, h) => {
+      const top = h * 0.6;
+      const pg = g.createLinearGradient(0, 0, 0, top); pg.addColorStop(0, '#1d1430'); pg.addColorStop(1, '#3a2452');
+      g.fillStyle = pg; g.fillRect(0, 0, w, top);
+      g.strokeStyle = 'rgba(245,190,90,0.13)'; g.lineWidth = 3;
+      for (let y = -64; y < top; y += 128) for (let x = 0; x < w; x += 128) {
+        g.beginPath(); g.moveTo(x + 64, y); g.lineTo(x + 128, y + 64); g.lineTo(x + 64, y + 128); g.lineTo(x, y + 64); g.closePath(); g.stroke();
+        g.beginPath(); g.arc(x + 64, y + 64, 9, 0, 6.29); g.stroke();
+      }
+      const wg = g.createLinearGradient(0, top, 0, h); wg.addColorStop(0, '#6b3a18'); wg.addColorStop(1, '#3a1d0b');
+      g.fillStyle = wg; g.fillRect(0, top, w, h - top);
+      for (let i = 0; i < 2; i++) {
+        const x = i * w / 2 + 26, pw = w / 2 - 52;
+        g.fillStyle = 'rgba(30,12,4,0.55)'; g.fillRect(x, top + 60, pw, h - top - 120);
+        g.strokeStyle = 'rgba(255,205,130,0.3)'; g.lineWidth = 5; g.strokeRect(x + 14, top + 74, pw - 28, h - top - 148);
+      }
+      const tg = g.createLinearGradient(0, top - 10, 0, top + 22); tg.addColorStop(0, '#ffe08a'); tg.addColorStop(0.5, '#d9962a'); tg.addColorStop(1, '#7a4a10');
+      g.fillStyle = tg; g.fillRect(0, top - 10, w, 32);
+    }, { repeat: true });
+    wallTex.repeat.set(14, 1);
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 56, 1, true), new THREE.MeshStandardMaterial({ map: wallTex, side: THREE.BackSide, roughness: 0.88 }));
+    wall.position.y = y0 + H / 2; hall.add(wall);
+    const N = 14, bayAng = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / N;
+    const facing = (obj, a, r, y) => { obj.position.set(Math.cos(a) * r, y, Math.sin(a) * r); obj.rotation.y = -a - Math.PI / 2; return obj; };
+    // pillars with glowing torches
+    const torches = [];
+    for (let i = 0; i < N; i++) {
+      const a = bayAng(i + 0.5);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.86, H, 12), M.woodDark);
+      col.position.set(Math.cos(a) * (R - 0.7), y0 + H / 2, Math.sin(a) * (R - 0.7)); hall.add(col);
+      for (const yy of [0.5, 9.2, 10.2]) { const ringM = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.28, 12), M.goldSoft); ringM.position.set(col.position.x, y0 + yy, col.position.z); hall.add(ringM); }
+      const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.dotTex, color: 0xffa040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      fl.position.set(Math.cos(a) * (R - 1.9), y0 + 6.6, Math.sin(a) * (R - 1.9)); fl.userData.ph = Math.random() * 6.28; hall.add(fl); torches.push(fl);
+      const cup = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 8), M.goldSoft); cup.rotation.x = Math.PI; cup.position.copy(fl.position).setY(y0 + 5.9); hall.add(cup);
+    }
+    // tall night windows and team banners alternate around the hall
+    const windowTex = canvasTex(256, 512, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      g.beginPath(); g.moveTo(14, h - 8); g.lineTo(14, 150); g.quadraticCurveTo(14, 12, w / 2, 12); g.quadraticCurveTo(w - 14, 12, w - 14, 150); g.lineTo(w - 14, h - 8); g.closePath();
+      g.save(); g.clip();
+      const sg = g.createLinearGradient(0, 0, 0, h); sg.addColorStop(0, '#0b1440'); sg.addColorStop(0.7, '#27508f'); sg.addColorStop(1, '#5aa0c8');
+      g.fillStyle = sg; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { g.globalAlpha = 0.3 + Math.random() * 0.7; g.beginPath(); g.arc(Math.random() * w, Math.random() * h * 0.75, Math.random() * 1.8 + 0.4, 0, 6.29); g.fill(); }
+      g.globalAlpha = 1; g.fillStyle = '#fdf6d0'; g.beginPath(); g.arc(w * 0.66, 130, 30, 0, 6.29); g.fill();
+      g.fillStyle = '#0b1440'; g.beginPath(); g.arc(w * 0.66 + 14, 122, 27, 0, 6.29); g.fill();
+      g.restore();
+      g.strokeStyle = '#d9a23a'; g.lineWidth = 12; g.stroke();
+      g.lineWidth = 6; g.beginPath(); g.moveTo(w / 2, 14); g.lineTo(w / 2, h - 8); g.moveTo(14, 200); g.lineTo(w - 14, 200); g.moveTo(14, 350); g.lineTo(w - 14, 350); g.stroke();
+    });
+    const bannerTex = (color, edge) => canvasTex(256, 640, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      g.beginPath(); g.moveTo(8, 0); g.lineTo(w - 8, 0); g.lineTo(w - 8, h - 110); g.lineTo(w / 2, h - 6); g.lineTo(8, h - 110); g.closePath();
+      const bg = g.createLinearGradient(0, 0, w, 0); bg.addColorStop(0, edge); bg.addColorStop(0.5, color); bg.addColorStop(1, edge);
+      g.fillStyle = bg; g.fill(); g.strokeStyle = '#f5c04a'; g.lineWidth = 12; g.stroke();
+      g.fillStyle = '#f5c04a'; g.beginPath();
+      const cx = w / 2, cy = 300, s = 120;
+      [[-0.5, 0], [0.5, 0], [0.64, -0.56], [0.33, -0.27], [0, -0.74], [-0.33, -0.27], [-0.64, -0.56]].forEach(([x, y], i) => (i ? g.lineTo(cx + x * s, cy + y * s) : g.moveTo(cx + x * s, cy + y * s)));
+      g.closePath(); g.fill(); g.fillRect(cx - 64, cy + 10, 128, 16);
+    });
+    const blue = bannerTex('#2456c8', '#16357f'), red = bannerTex('#c2262f', '#7a141b');
+    for (let i = 1; i < N; i++) {
+      if (i === N / 2) continue; // the wall behind the camera stays plain
+      const a = bayAng(i), side = i < N / 2 ? 1 : -1, k = Math.min(i, N - i);
+      if (k % 2 === 0) {
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 8.8), new THREE.MeshBasicMaterial({ map: windowTex, transparent: true }));
+        hall.add(facing(win, a, R - 0.25, y0 + 8.6));
+        const glowM = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.dotTex, color: 0x4a7ae0, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+        glowM.position.set(Math.cos(a) * (R - 2), y0 + 8, Math.sin(a) * (R - 2)); glowM.scale.setScalar(13); hall.add(glowM);
+      } else {
+        const ban = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 7.5), new THREE.MeshStandardMaterial({ map: side > 0 ? red : blue, transparent: true, alphaTest: 0.3, roughness: 0.95, side: THREE.DoubleSide }));
+        hall.add(facing(ban, a, R - 0.5, y0 + 9.2));
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.6, 8), M.goldSoft); rod.rotation.z = Math.PI / 2;
+        hall.add(facing(rod, a, R - 0.5, y0 + 13.0));
+      }
+    }
+    // fireplace on the far wall, behind the opponent's chair
+    {
+      const fp = new THREE.Group();
+      const stone = new THREE.MeshStandardMaterial({ color: 0x6f6a78, roughness: 0.95 });
+      for (const sx of [-1, 1]) { const side = new THREE.Mesh(new THREE.BoxGeometry(1.4, 6.2, 1.6), stone); side.position.set(sx * 3.3, 3.1, 0); fp.add(side); }
+      const mantle = new THREE.Mesh(new THREE.BoxGeometry(9.2, 1.1, 2.0), M.woodDark); mantle.position.set(0, 6.6, 0.1); fp.add(mantle);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.2, 2.1), M.goldSoft); trim.position.set(0, 7.2, 0.1); fp.add(trim);
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(6.4, 4.6, 1.2), stone); hood.position.set(0, 9.6, -0.2); fp.add(hood);
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 6), new THREE.MeshBasicMaterial({ color: 0x120805 })); back.position.set(0, 3, -0.5); fp.add(back);
+      for (const [x, r] of [[-0.7, 0.3], [0.6, -0.25]]) { const log = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0x3a2010, roughness: 1 })); log.rotation.z = Math.PI / 2; log.rotation.y = r; log.position.set(x * 0.3, 0.45, 0.2); fp.add(log); }
+      const crest = new THREE.Mesh(new THREE.ExtrudeGeometry(crownShape(2.2), { depth: 0.12, bevelEnabled: false }), M.gold); crest.position.set(0, 8.8, 0.45); fp.add(crest);
+      this.flames = [];
+      for (let i = 0; i < 6; i++) {
+        const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.dotTex, color: [0xff6a1a, 0xffa030, 0xffd060][i % 3], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        f.position.set((i - 2.5) * 0.55, 1.2 + (i % 3) * 0.5, 0.5); f.userData = { ph: Math.random() * 6.28, y: f.position.y, s: 2.2 + (i % 3) * 0.7 }; fp.add(f); this.flames.push(f);
+      }
+      fp.position.set(0, y0, -(R - 1.0));
+      hall.add(fp);
+      this.fireLight = new THREE.PointLight(0xff8a3a, 1.1, 0, 0); this.fireLight.position.set(0, y0 + 3, -(R - 4)); this.scene.add(this.fireLight);
+    }
+    this.scene.add(hall);
+    this.updaters.push((dt, t) => {
+      for (const f of this.flames) { const u = f.userData, n = Math.sin(t * 9 + u.ph) * 0.5 + Math.sin(t * 15.3 + u.ph * 2) * 0.5; f.scale.set(u.s * (1 + 0.12 * n), u.s * (1.5 + 0.3 * n), 1); f.position.y = u.y + 0.25 * n; f.material.opacity = 0.7 + 0.25 * n; }
+      this.fireLight.intensity = 1.0 + Math.sin(t * 11) * 0.12 + Math.sin(t * 17.7) * 0.1;
+      for (const s of torches) { const n = Math.sin(t * 10 + s.userData.ph) * 0.5 + Math.sin(t * 16 + s.userData.ph * 3) * 0.5; s.scale.setScalar(2.2 + 0.35 * n); s.material.opacity = 0.75 + 0.2 * n; }
+    });
   }
 
   // ------------------------------------------------------------ table
@@ -297,8 +408,7 @@ export class Scene3D {
       const trim2 = roundedBox(2.42, 0.08, 0.72, 0.035, M.gold); trim2.position.y = 0.2;
       const crown = crownMesh(1.0, 0.1); crown.position.set(0, 0.26, -0.05); crown.rotation.x = -0.3;
       far.add(base, trim, trim2, crown);
-      far.position.set(0, 0.12, -(hd - 0.12));
-      table.add(far);
+      far.position.set(0, 0.12, -(hd - 0.12)); // (kept off the table: the opponent now sits here)
       const near = new THREE.Group();
       const plate = roundedBox(2.2, 0.62, 0.16, 0.06, M.woodDark);
       const rim = roundedBox(2.32, 0.74, 0.1, 0.05, M.gold); rim.position.z = -0.04;
@@ -395,9 +505,9 @@ export class Scene3D {
       }
       return g;
     };
-    const left = make(); left.position.set(-(TABLE.hw + 2.2), 0, 0.2); left.rotation.y = Math.PI / 2 - 0.42;
-    const right = make(); right.position.set(TABLE.hw + 2.2, 0, 0.2); right.rotation.y = -Math.PI / 2 + 0.42;
-    this.scene.add(left, right);
+    const far = make(); far.position.set(0, 0, -(TABLE.hd + 2.15));
+    const near = make(); near.position.set(0, 0, TABLE.hd + 2.15); near.rotation.y = Math.PI;
+    this.scene.add(far, near);
   }
 
   // ------------------------------------------------------------ lanes
@@ -658,19 +768,23 @@ export class Scene3D {
   frame(snap) {
     const portrait = innerWidth < innerHeight;
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    // a wider lens in the landscape battle view: the board stays large while the opponent across the table still fits
+    const fov = this.mode === 'battle' && !portrait ? 50 : 38;
+    if (this.camera.fov !== fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
     if (this.mode === 'battle') {
-      const e = THREE.MathUtils.degToRad(portrait ? 63 : 50);
+      const e = THREE.MathUtils.degToRad(portrait ? 56 : 46);
       const dir = V(0, Math.sin(e), Math.cos(e));
       const hx = laneX(3) + LANE_W / 2 + (portrait ? 0.1 : 0.22), hz = LANE_LEN / 2 + 0.2;
-      const pts = [V(-hx, 0, hz), V(hx, 0, hz), V(-hx, 0, -hz), V(hx, 0, -hz), V(-hx, 1.45, -SLOT_Z - 0.4), V(hx, 1.45, -SLOT_Z - 0.4), V(-hx, 1.3, SLOT_Z), V(hx, 1.3, SLOT_Z)];
+      const pts = [V(-hx, 0, hz), V(hx, 0, hz), V(-hx, 0, -hz), V(hx, 0, -hz), V(-hx, 1.45, -SLOT_Z - 0.4), V(hx, 1.45, -SLOT_Z - 0.4), V(-hx, 1.3, SLOT_Z), V(hx, 1.3, SLOT_Z),
+        V(0, portrait ? 2.4 : 1.6, -SEAT_Z)]; // the opponent's face (whole head in portrait, where there is room)
       const r = this.fit(pts, dir, this.insets);
       this.cam.goalPos.copy(r.pos); this.cam.goalTarget.copy(r.target);
     } else {
-      const e = THREE.MathUtils.degToRad(portrait ? 40 : 30);
+      const e = THREE.MathUtils.degToRad(portrait ? 40 : 33);
       const dir = V(0, Math.sin(e), Math.cos(e));
       const pts = portrait
-        ? [V(-6.2, 0.3, 4.1), V(6.2, 0.3, 4.1), V(-6.2, 0.3, -4.1), V(6.2, 0.3, -4.1)]
-        : [V(-9.4, -3, 3), V(9.4, -3, 3), V(-9.4, 3, -2), V(9.4, 3, -2), V(0, 0, 4.2)];
+        ? [V(-6.2, 0.3, 3.7), V(6.2, 0.3, 3.7), V(-6.2, 0.3, -3.7), V(6.2, 0.3, -3.7), V(0, 2.6, -6.9)]
+        : [V(-6.6, -2, 4.0), V(6.6, -2, 4.0), V(-6.6, 0, -3.8), V(6.6, 0, -3.8), V(0, 2.8, -6.9), V(0, -1.5, 6.9)];
       const ins = portrait ? { top: innerHeight * 0.25, bottom: innerHeight * 0.45, left: 0, right: 0 } : { top: innerHeight * 0.16, bottom: innerHeight * 0.05, left: innerWidth * 0.3, right: 0 };
       const r = this.fit(pts, dir, ins);
       this.cam.goalPos.copy(r.pos); this.cam.goalTarget.copy(r.target);

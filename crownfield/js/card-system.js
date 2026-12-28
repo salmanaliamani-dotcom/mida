@@ -14,11 +14,12 @@ export const RARITY = {
 };
 
 export const LANDS = ['grass', 'corn', 'swamp', 'sand'];
+// Every land gives its own power to whichever creature stands on it (rule: landPowers).
 export const LAND_INFO = {
-  grass: { name: 'Grass Land', color: '#63d23f', icon: '🌿' },
-  corn: { name: 'Corn Land', color: '#f2c230', icon: '🌽' },
-  swamp: { name: 'Swamp Land', color: '#2f9bff', icon: '💧' },
-  sand: { name: 'Sand Land', color: '#e7b46a', icon: '🏜️' },
+  grass: { name: 'Grass Land', color: '#63d23f', power: 'Regrowth', short: 'HEALS 1 / TURN', text: 'The creature here restores 1 Health at the end of its owner\'s turn.' },
+  corn: { name: 'Corn Land', color: '#f2c230', power: 'Harvest', short: '+1 ATTACK', text: 'The creature here has +1 Attack.' },
+  swamp: { name: 'Swamp Land', color: '#2f9bff', power: 'Mire', short: '-1 SPELL DAMAGE', text: 'The creature here takes 1 less damage from spells and abilities.' },
+  sand: { name: 'Sand Land', color: '#e7b46a', power: 'Dust Storm', short: '+1 DAMAGE TO HERO', text: 'The creature here deals +1 damage when it strikes the enemy hero.' },
 };
 
 export const KEYWORDS = {
@@ -178,6 +179,7 @@ export const CREATURE_IDS = CARDS.filter((c) => c.type === 'creature').map((c) =
 export const cardImg = (id) => `assets/cards/${id}.webp`;
 export const cardThumb = (id) => `assets/cards/thumb/${id}.webp`;
 export const cardArt = (id) => `assets/cards/art/${id}.webp`;
+export const cardFig = (id) => `assets/cards/fig/${id}.webp`;
 
 const aoe = (amount, element) => (g, ctx) => {
   const foes = g.creaturesOf(1 - ctx.p);

@@ -1,28 +1,26 @@
 // Everything that lives ON the table during a battle: creature figures, deck
 // piles, lane highlights, spell effects, particles and tap/drag picking.
 import * as THREE from './vendor/three.module.min.js';
-import { CARD, cardArt } from './card-system.js';
+import { CARD, LAND_INFO, cardFig, cardThumb } from './card-system.js';
 import { tween, wait, ease } from './anim.js';
-import { laneX, LANE_W, LANE_LEN, LANE_GAP, SLOT_Z, rrShape } from './scene.js';
+import { laneX, LANE_W, LANE_LEN, LANE_GAP, SLOT_Z } from './scene.js';
 
 export const ELEMENT_COLOR = {
   fire: 0xff6a2a, ice: 0x9fe8ff, nature: 0x7dff5a, shadow: 0xb46bff, arcane: 0xd98bff,
   holy: 0xffe27a, earth: 0xe0a060, lightning: 0xfff46a, water: 0x4ab4ff, neutral: 0xffffff,
 };
-const PLATE_W = 1.2, PLATE_H = 1.32, CW = 384, CH = 424;
-const artCache = new Map();
-function loadArt(id) {
-  if (!artCache.has(id)) {
-    artCache.set(id, new Promise((res) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous'; // keeps the canvas texture usable even if the host serves images cross-origin
-      img.onload = () => res(img); img.onerror = () => res(null);
-      img.src = cardArt(id);
+const CW = 384, CH = 240;           // nameplate canvas
+const texCache = new Map();
+const loader = new THREE.TextureLoader();
+function loadTex(url) {
+  if (!texCache.has(url)) {
+    texCache.set(url, new Promise((res) => {
+      loader.load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }, undefined, () => res(null));
     }));
   }
-  return artCache.get(id);
+  return texCache.get(url);
 }
-export const preloadArt = (ids) => Promise.all(ids.map(loadArt));
+export const preloadArt = (ids) => Promise.all(ids.flatMap((id) => (CARD[id].type === 'creature' ? [loadTex(cardFig(id)), loadTex(cardThumb(id))] : [])));
 
 function rr(g, x, y, w, h, r) {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
@@ -40,89 +38,90 @@ function statText(g, txt, x, y, size, color) {
   g.strokeText(txt, x, y); g.fillStyle = color; g.fillText(txt, x, y);
 }
 
-class Standee {
+/**
+ * A creature on the table: its card lies flat on the lane and the creature
+ * itself stands on it as a living cut-out (it breathes, sways, leaps to attack),
+ * with a small nameplate showing live Attack / Health and status.
+ */
+class Figure {
   constructor(view, snap) {
     this.view = view; this.c = snap; this.uid = snap.uid;
     const g = this.group = new THREE.Group();
+    const mine = snap.owner === view.viewPlayer;
+    this.ph = Math.random() * 6.28; this.mark = null; this.grow = 1; this.fade = 1;
+    // the card it came from, lying on the lane
+    this.cardG = new THREE.Group();
+    this.cardMat = new THREE.MeshStandardMaterial({ color: 0x8d8d99, roughness: 0.55, metalness: 0, transparent: true, alphaTest: 0.05 });
+    this.card = new THREE.Mesh(view.unitPlane, this.cardMat);
+    this.card.rotation.x = -Math.PI / 2; this.card.rotation.z = (Math.random() - 0.5) * 0.16; this.card.position.y = 0.012; this.card.scale.set(1.02, 1.43, 1);
+    this.card.receiveShadow = true; this.card.visible = false;
+    this.cardG.add(this.card);
+    // owner halo around the card + selection ring
+    this.halo = new THREE.Mesh(view.ringGeo, new THREE.MeshBasicMaterial({ map: view.glowTex, color: mine ? 0x3a8cff : 0xff3d32, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.halo.rotation.x = -Math.PI / 2; this.halo.position.y = 0.006; this.halo.scale.set(0.86, 0.9, 1);
+    this.ring = new THREE.Mesh(view.ringGeo, new THREE.MeshBasicMaterial({ map: view.ringTex, color: 0xffd257, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.03; this.ring.scale.set(0.95, 0.8, 1);
+    // the living figure
+    this.u = { uTime: view.s3.time, uPhase: { value: this.ph }, uFlash: { value: 0 }, uFrozen: { value: 0 }, uDim: { value: 1 }, uAlive: { value: 1 } };
+    this.figMat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide });
+    this.figMat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, this.u);
+      sh.vertexShader = 'uniform float uTime; uniform float uPhase; uniform float uAlive;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        float bt = uTime * 2.3 + uPhase, b = sin(bt) * uAlive;
+        transformed.y *= 1.0 + 0.04 * b;
+        transformed.x *= 1.0 - 0.03 * b * (0.35 + position.y);
+        transformed.x += sin(bt * 0.5 + position.y * 2.2) * 0.035 * position.y * uAlive;`);
+      sh.fragmentShader = 'uniform float uFlash; uniform float uFrozen; uniform float uDim;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))) * vec3(0.72, 0.95, 1.25) + 0.12, uFrozen * 0.8);
+        diffuseColor.rgb = mix(diffuseColor.rgb * uDim, vec3(1.0), uFlash);`);
+    };
+    this.figMat.customProgramCacheKey = () => 'crownfield-figure';
+    this.fig = new THREE.Mesh(view.footPlane, this.figMat);
+    this.fig.renderOrder = 3; this.fig.visible = false;
+    this.depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: 0.5 });
+    this.fig.customDepthMaterial = this.depthMat; this.fig.castShadow = true;
+    this.figG = new THREE.Group(); this.figG.position.set(0, 0.05, -0.08); this.figG.rotation.x = -0.42; this.figG.add(this.fig);
+    this.figW = 1.3; this.figH = 1.15;
+    this.shadow = new THREE.Mesh(view.unitPlane, view.blobMat); this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.set(0, 0.022, -0.02); this.shadow.scale.set(1.25, 0.6, 1);
+    // nameplate with live stats, tilted toward the camera
     this.canvas = document.createElement('canvas'); this.canvas.width = CW; this.canvas.height = CH;
     this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
-    const geo = view.plateGeo;
-    this.faceMat = new THREE.MeshBasicMaterial({ map: this.tex });
-    this.plate = new THREE.Mesh(geo, [this.faceMat, view.sideMat]);
-    this.plate.position.y = PLATE_H / 2 + 0.02; this.plate.castShadow = true;
-    this.plate.userData.uid = this.uid;
-    this.tilt = new THREE.Group(); this.tilt.position.y = 0.09; this.tilt.rotation.x = -0.4; this.tilt.add(this.plate);
-    const mine = snap.owner === view.viewPlayer;
-    this.base = new THREE.Mesh(view.baseGeo, mine ? view.baseMatMine : view.baseMatFoe);
-    this.base.scale.set(1, 1, 0.6); this.base.position.y = 0.045; this.base.castShadow = true; this.base.receiveShadow = true;
-    this.ring = new THREE.Mesh(view.ringGeo, new THREE.MeshBasicMaterial({ map: view.ringTex, color: 0xffd257, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-    this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.03; this.ring.scale.set(1, 0.68, 1);
-    this.bubble = new THREE.Mesh(view.bubbleGeo, view.bubbleMat); this.bubble.position.set(0, 0.72, -0.2); this.bubble.visible = false;
-    g.add(this.base, this.tilt, this.ring, this.bubble);
-    this.ph = Math.random() * 6.28; this.mark = null; this.flash = 0;
-    this.place();
-    g.scale.setScalar(this.size);
-    this.draw();
+    this.hud = new THREE.Mesh(view.unitPlane, new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthWrite: false, depthTest: false }));
+    this.hud.scale.set(1.42, 1.42 * CH / CW, 1); this.hud.position.set(0, 0.3, 0.7); this.hud.rotation.x = -0.85; this.hud.renderOrder = 6;
+    this.bubble = new THREE.Mesh(view.bubbleGeo, view.bubbleMat); this.bubble.position.set(0, 0.7, -0.1); this.bubble.visible = false;
+    // invisible box for tapping
+    this.hitbox = new THREE.Mesh(view.hitGeo, view.hitMat); this.hitbox.position.set(0, 0.62, 0.05);
+    g.add(this.halo, this.cardG, this.shadow, this.ring, this.figG, this.bubble, this.hud, this.hitbox);
+    this.place(); g.scale.setScalar(this.size);
+    this.load(); this.draw();
+  }
+
+  async load() {
+    const [fig, card] = await Promise.all([loadTex(cardFig(this.c.id)), loadTex(cardThumb(this.c.id))]);
+    if (this.dead) return;
+    if (card) { this.cardMat.map = card; this.cardMat.needsUpdate = true; this.card.scale.set(0.96, 0.96 * card.image.height / card.image.width, 1); this.card.visible = true; }
+    if (fig) {
+      const asp = fig.image.width / fig.image.height;
+      let h = 1.22, w = h * asp;
+      if (w > 1.62) { w = 1.62; h = w / asp; }
+      if (h < 0.86) { h = 0.86; w = Math.min(1.95, h * asp); }
+      this.figW = w; this.figH = h;
+      this.figMat.map = fig; this.figMat.needsUpdate = true; this.depthMat.map = fig; this.depthMat.needsUpdate = true;
+      this.fig.visible = true;
+    }
   }
 
   place() { this.group.position.copy(this.view.slotPos(this.c.owner, this.c.lane)); }
-  get size() { return innerWidth < innerHeight ? 1.14 : 1; }
+  get size() { return innerWidth < innerHeight ? 1.12 : 1; }
 
   update(snap) { this.c = { ...this.c, ...snap }; this.draw(); }
 
-  async draw() {
+  /** Redraw the nameplate (Attack, name, Health, status chips). */
+  draw() {
     const c = this.c, card = CARD[c.id], g = this.canvas.getContext('2d');
-    const img = await loadArt(c.id);
-    if (this.dead) return;
     const mine = c.owner === this.view.viewPlayer;
     g.clearRect(0, 0, CW, CH);
-    // frame
-    const fg = g.createLinearGradient(0, 0, CW, CH); fg.addColorStop(0, '#ffe08a'); fg.addColorStop(0.5, '#e09a22'); fg.addColorStop(1, '#ffd060');
-    rr(g, 0, 0, CW, CH, 30); g.fillStyle = fg; g.fill();
-    rr(g, 9, 9, CW - 18, CH - 18, 23); g.fillStyle = mine ? '#1c63d6' : '#c4262b'; g.fill();
-    rr(g, 15, 15, CW - 30, CH - 30, 19); g.fillStyle = '#14101f'; g.fill();
-    // art (cover fit)
-    const ax = 15, ay = 15, aw = CW - 30, ah = 296;
-    g.save(); rr(g, ax, ay, aw, ah, 19); g.clip();
-    if (img) {
-      const s = Math.max(aw / img.width, ah / img.height), dw = img.width * s, dh = img.height * s;
-      g.drawImage(img, ax + (aw - dw) / 2, ay + (ah - dh) / 2, dw, dh);
-    } else { g.fillStyle = '#2a2140'; g.fillRect(ax, ay, aw, ah); }
-    if (c.frozen) {
-      const ig = g.createLinearGradient(0, ay, 0, ay + ah); ig.addColorStop(0, 'rgba(190,240,255,0.72)'); ig.addColorStop(1, 'rgba(80,170,255,0.6)');
-      g.fillStyle = ig; g.fillRect(ax, ay, aw, ah);
-      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 3;
-      for (let i = 0; i < 9; i++) { const x = ax + ((i * 97) % aw), y = ay + ((i * 61) % ah); g.beginPath(); g.moveTo(x - 18, y); g.lineTo(x + 18, y); g.moveTo(x, y - 18); g.lineTo(x, y + 18); g.moveTo(x - 12, y - 12); g.lineTo(x + 12, y + 12); g.moveTo(x - 12, y + 12); g.lineTo(x + 12, y - 12); g.stroke(); }
-    }
-    if (this.flash > 0) { g.fillStyle = `rgba(255,255,255,${this.flash})`; g.fillRect(ax, ay, aw, ah); }
-    g.restore();
-    // name plate
-    const ng = g.createLinearGradient(0, 300, 0, CH); ng.addColorStop(0, '#231a36'); ng.addColorStop(1, '#0e0a18');
-    g.fillStyle = ng; g.fillRect(15, 304, CW - 30, CH - 319 - 4);
-    g.fillStyle = '#f5b43c'; g.fillRect(15, 302, CW - 30, 5);
-    // name between the two badges, on one or two lines
-    const words = card.name.split(' '), maxW = 126;
-    let lines = [card.name], fs = 30;
-    const font = (n) => { g.font = `700 ${n}px Fredoka, "Trebuchet MS", sans-serif`; };
-    font(fs);
-    if (g.measureText(card.name).width > maxW && words.length > 1) {
-      const cut = Math.ceil(words.length / 2);
-      lines = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')];
-    }
-    while (Math.max(...lines.map((l) => g.measureText(l).width)) > maxW && fs > 15) font(--fs);
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff4d6';
-    lines.forEach((l, i) => g.fillText(l, CW / 2, 362 + (i - (lines.length - 1) / 2) * (fs + 3)));
-    // attack badge
-    const eatk = Math.max(0, c.atk + (c.tempAtk || 0));
-    const bg = g.createRadialGradient(64, 340, 6, 68, 350, 62); bg.addColorStop(0, '#ffd36a'); bg.addColorStop(1, '#e8651a');
-    g.beginPath(); g.arc(68, 350, 56, 0, 6.29); g.fillStyle = bg; g.fill(); g.lineWidth = 7; g.strokeStyle = '#3a1608'; g.stroke();
-    statText(g, String(eatk), 68, 353, 74, eatk > card.atk ? '#9dff8a' : eatk < card.atk ? '#ffb0a8' : '#ffffff');
-    // health badge
-    heart(g, CW - 68, 352, 54); const hg = g.createLinearGradient(0, 300, 0, 410); hg.addColorStop(0, '#ff5a6a'); hg.addColorStop(1, '#c4101e');
-    g.fillStyle = hg; g.fill(); g.lineWidth = 7; g.strokeStyle = '#3a0810'; g.stroke();
-    const baseHp = card.hp + (c.home ? 1 : 0);
-    statText(g, String(Math.max(0, c.hp)), CW - 68, 350, 68, c.hp < c.maxHp ? '#ffd0c8' : c.maxHp > baseHp ? '#9dff8a' : '#ffffff');
-    // status chips
+    // status chips in the top band
     const chips = [];
     if (c.frozen) chips.push(['FROZEN', '#2aa7ff']);
     if (c.shield > 0) chips.push([`SHIELD ${c.shield}`, '#19b8c9']);
@@ -131,36 +130,66 @@ class Standee {
     if (c.burrow) chips.push(['BURROW', '#b8823a']);
     if (c.maxAttacks > 1 && !c.sick) chips.push([`ATTACKS x${Math.max(0, c.maxAttacks - c.attacks)}`, '#d9a400']);
     if (c.home) chips.push(['HOME +1', '#2f9c56']);
-    let cy = 26;
-    g.font = '700 23px Fredoka, "Trebuchet MS", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    for (const [label, color] of chips.slice(0, 5)) {
-      const w = g.measureText(label).width + 22;
-      rr(g, 24, cy, w, 34, 12); g.fillStyle = color; g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.stroke();
-      g.fillStyle = '#fff'; g.fillText(label, 35, cy + 18); cy += 40;
-    }
+    if (c.sick && !c.frozen) chips.push(['ZZZ', '#5c5478']);
+    g.font = '700 24px Fredoka, "Trebuchet MS", sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    const rows = [[], []]; let wsum = [0, 0];
+    for (const ch of chips.slice(0, 6)) { const w = g.measureText(ch[0]).width + 22; const r = wsum[1] + w <= CW - 8 ? 1 : 0; if (wsum[r] + w > CW - 8) continue; rows[r].push([...ch, w]); wsum[r] += w + 6; }
+    rows.forEach((row, r) => { let x = (CW - (wsum[r] - 6)) / 2; for (const [label, color, w] of row) { rr(g, x, 6 + r * 40, w, 34, 12); g.fillStyle = color; g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.65)'; g.stroke(); g.fillStyle = '#fff'; g.fillText(label, x + 11, 24 + r * 40); x += w + 6; } });
+    // plate
+    const y0 = 104, ph = 104;
+    const fg = g.createLinearGradient(0, y0, 0, y0 + ph); fg.addColorStop(0, '#ffe08a'); fg.addColorStop(1, '#d98a1c');
+    rr(g, 44, y0 + 12, CW - 88, ph - 24, 26); g.fillStyle = fg; g.fill();
+    rr(g, 50, y0 + 18, CW - 100, ph - 36, 21); g.fillStyle = mine ? '#1c4fb0' : '#a81f24'; g.fill();
+    rr(g, 54, y0 + 22, CW - 108, ph - 44, 18); g.fillStyle = '#15101f'; g.fill();
+    const words = card.name.split(' '), maxW = 126;
+    let lines = [card.name], fs = 30;
+    const font = (n) => { g.font = `700 ${n}px Fredoka, "Trebuchet MS", sans-serif`; };
+    font(fs);
+    if (g.measureText(card.name).width > maxW && words.length > 1) { const cut = Math.ceil(words.length / 2); lines = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')]; }
+    while (Math.max(...lines.map((l) => g.measureText(l).width)) > maxW && fs > 15) font(--fs);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff4d6';
+    lines.forEach((l, i) => g.fillText(l, CW / 2, y0 + ph / 2 + 1 + (i - (lines.length - 1) / 2) * (fs + 2)));
+    // attack
+    const eatk = Math.max(0, c.atk + (c.tempAtk || 0)), cy = y0 + ph / 2;
+    const bg = g.createRadialGradient(60, cy - 12, 6, 64, cy, 56); bg.addColorStop(0, '#ffd36a'); bg.addColorStop(1, '#e8651a');
+    g.beginPath(); g.arc(64, cy, 50, 0, 6.29); g.fillStyle = bg; g.fill(); g.lineWidth = 7; g.strokeStyle = '#3a1608'; g.stroke();
+    statText(g, String(eatk), 64, cy + 3, 68, eatk > card.atk ? '#9dff8a' : eatk < card.atk ? '#ffb0a8' : '#ffffff');
+    // health
+    heart(g, CW - 64, cy + 2, 49); const hg = g.createLinearGradient(0, y0, 0, y0 + ph); hg.addColorStop(0, '#ff5a6a'); hg.addColorStop(1, '#c4101e');
+    g.fillStyle = hg; g.fill(); g.lineWidth = 7; g.strokeStyle = '#3a0810'; g.stroke();
+    const baseHp = card.hp + (c.home ? 1 : 0);
+    statText(g, String(Math.max(0, c.hp)), CW - 64, cy, 62, c.hp < c.maxHp ? '#ffd0c8' : c.maxHp > baseHp ? '#9dff8a' : '#ffffff');
     this.tex.needsUpdate = true;
     this.bubble.visible = !!c.shield;
   }
 
   tick(dt, t) {
-    const c = this.c;
+    const c = this.c, k = Math.min(1, dt * 10);
     const ready = c.ready && c.owner === this.view.viewPlayer && this.view.interactive;
     let op = 0, color = 0xffd257;
     if (this.mark === 'target') { op = 0.75 + 0.25 * Math.sin(t * 7); color = 0xff4a3a; }
     else if (this.mark === 'friend') { op = 0.75 + 0.25 * Math.sin(t * 7); color = 0x5aff8a; }
     else if (this.mark === 'selected') { op = 1; color = 0xffffff; }
-    else if (ready) { op = 0.45 + 0.3 * Math.sin(t * 3.2 + this.ph); }
-    this.ring.material.opacity += (op - this.ring.material.opacity) * Math.min(1, dt * 10);
+    else if (ready) { op = 0.5 + 0.3 * Math.sin(t * 3.2 + this.ph); }
+    this.ring.material.opacity += (op - this.ring.material.opacity) * k;
     this.ring.material.color.setHex(color);
-    if (!this.busy) {
-      this.tilt.position.y = 0.09 + (ready || this.mark === 'selected' ? 0.05 + 0.04 * Math.sin(t * 3.2 + this.ph) : 0.012 * Math.sin(t * 1.4 + this.ph));
-      const dim = c.sick && !c.frozen ? 0.78 : 1;
-      this.faceMat.color.setScalar(this.faceMat.color.r + (dim - this.faceMat.color.r) * Math.min(1, dt * 6));
-    }
+    this.halo.material.opacity = (0.42 + 0.1 * Math.sin(t * 1.7 + this.ph)) * this.fade;
+    this.u.uFrozen.value += ((c.frozen ? 1 : 0) - this.u.uFrozen.value) * k;
+    this.u.uAlive.value += ((c.frozen ? 0 : 1) - this.u.uAlive.value) * k;
+    this.u.uDim.value += ((c.sick && !c.frozen ? 0.78 : 1) - this.u.uDim.value) * Math.min(1, dt * 6);
+    // little hop when it is ready to act
+    const hop = ready || this.mark === 'selected' ? Math.abs(Math.sin(t * 3.2 + this.ph)) * 0.09 : 0;
+    if (!this.busy) this.figG.position.y = 0.05 + hop;
+    this.fig.scale.set(this.figW * (0.25 + 0.75 * this.grow), Math.max(0.001, this.figH * this.grow), 1);
+    this.figMat.opacity = this.fade; this.cardMat.opacity = this.fade; this.hud.material.opacity = this.fade;
+    this.shadow.material === this.view.blobMat && (this.shadow.visible = this.grow > 0.3 && this.fade > 0.5);
     if (this.bubble.visible) this.bubble.rotation.y += dt * 0.8;
   }
 
-  dispose() { this.dead = true; this.tex.dispose(); this.faceMat.dispose(); this.ring.material.dispose(); this.group.removeFromParent(); }
+  dispose() {
+    this.dead = true; this.tex.dispose(); this.figMat.dispose(); this.depthMat.dispose(); this.cardMat.dispose();
+    this.hud.material.dispose(); this.ring.material.dispose(); this.halo.material.dispose(); this.group.removeFromParent();
+  }
 }
 
 export class BoardView {
@@ -171,13 +200,11 @@ export class BoardView {
     this.standees = new Map();
     this.ray = new THREE.Raycaster();
     // shared geometry / materials
-    const pg = new THREE.ExtrudeGeometry(rrShape(PLATE_W, PLATE_H, 0.1), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2, curveSegments: 8 });
-    const uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / PLATE_W + 0.5, uv.getY(i) / PLATE_H + 0.5);
-    this.plateGeo = pg;
-    this.sideMat = scene3d.mat.gold;
-    this.baseGeo = new THREE.CylinderGeometry(0.62, 0.68, 0.09, 28);
-    this.baseMatMine = new THREE.MeshStandardMaterial({ color: 0x2a6fe8, metalness: 0.7, roughness: 0.3, emissive: 0x0a2a70, emissiveIntensity: 0.7 });
-    this.baseMatFoe = new THREE.MeshStandardMaterial({ color: 0xd8322c, metalness: 0.7, roughness: 0.3, emissive: 0x6a0c0a, emissiveIntensity: 0.7 });
+    this.unitPlane = new THREE.PlaneGeometry(1, 1);
+    this.footPlane = new THREE.PlaneGeometry(1, 1, 4, 6); this.footPlane.translate(0, 0.5, 0); // origin at the feet
+    this.hitGeo = new THREE.BoxGeometry(1.35, 1.25, 1.5);
+    this.hitMat = new THREE.MeshBasicMaterial({ visible: false });
+    this.blobMat = new THREE.MeshBasicMaterial({ map: scene3d.dotTex, color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false });
     this.ringGeo = new THREE.PlaneGeometry(2.05, 2.05);
     this.ringTex = this.makeTex(256, (g) => {
       const rg = g.createRadialGradient(128, 128, 60, 128, 128, 128);
@@ -188,6 +215,7 @@ export class BoardView {
     this.bubbleGeo = new THREE.SphereGeometry(0.92, 20, 14);
     this.bubbleMat = new THREE.MeshPhysicalMaterial({ color: 0x7fe4ff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0, emissive: 0x1a6aa0, emissiveIntensity: 0.6, depthWrite: false, side: THREE.DoubleSide });
     this.buildSlots();
+    this.buildLandSigns();
     this.buildPiles();
     this.buildParticles();
     scene3d.updaters.push((dt, t) => this.tick(dt, t));
@@ -221,6 +249,31 @@ export class BoardView {
       m.userData = { side, lane, on: false, hover: false };
       this.root.add(m); this.slots.push(m);
     }
+  }
+
+  buildLandSigns() {
+    this.signs = new THREE.Group();
+    Object.values(LAND_INFO).forEach((L, lane) => {
+      const tex = this.makeTexWH(512, 112, (g) => {
+        rr(g, 4, 4, 504, 104, 30); g.fillStyle = 'rgba(16,10,30,0.88)'; g.fill(); g.lineWidth = 6; g.strokeStyle = L.color; g.stroke();
+        g.font = '700 44px Fredoka, "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#fff4d6'; g.fillText(L.short, 256, 60, 470);
+      });
+      const m = new THREE.Mesh(this.unitPlane, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+      m.scale.set(1.5, 0.33, 1); m.rotation.x = -Math.PI / 2; m.position.set(laneX(lane), 0.02, -LANE_LEN / 2 - 0.36);
+      this.signs.add(m);
+    });
+    this.root.add(this.signs);
+  }
+  /** Signs sit where they stay visible: below the lanes on tall screens, beyond them on wide ones. */
+  showLandSigns(on = this.signs.visible) {
+    this.signs.visible = !!on;
+    const z = (innerWidth < innerHeight ? 1 : -1) * (LANE_LEN / 2 + 0.36);
+    for (const m of this.signs.children) m.position.z = z;
+  }
+  makeTexWH(w, h, draw) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
   }
 
   buildPiles() {
@@ -307,7 +360,7 @@ export class BoardView {
   setView(p) { this.viewPlayer = p; }
 
   add(snap) {
-    const st = new Standee(this, snap);
+    const st = new Figure(this, snap);
     this.standees.set(snap.uid, st); this.root.add(st.group);
     return st;
   }
@@ -322,7 +375,7 @@ export class BoardView {
       if (!st) st = this.add(snap);
       else {
         st.c = snap;
-        st.base.material = snap.owner === this.viewPlayer ? this.baseMatMine : this.baseMatFoe;
+        st.halo.material.color.setHex(snap.owner === this.viewPlayer ? 0x3a8cff : 0xff3d32);
         if (!st.busy) { st.place(); st.group.scale.setScalar(st.size); st.group.rotation.set(0, 0, 0); }
         st.draw();
       }
@@ -332,29 +385,39 @@ export class BoardView {
 
   async summon(snap, src = 'hand') {
     const st = this.add(snap), card = CARD[snap.id], color = ELEMENT_COLOR[card.element] || 0xffffff;
-    const g = st.group, y0 = g.position.y;
-    st.busy = true; g.scale.setScalar(0.01);
-    this.ringFx(g.position, color, 2.6, 0.6);
-    this.glow(g.position.clone().setY(0.8), color, src === 'hand' ? 2.6 : 3.4, 0.5);
-    await tween(0.42, (k, raw) => { g.scale.setScalar(Math.max(0.01, k * st.size)); g.position.y = y0 + (1 - raw) * (1 - raw) * 1.7; g.rotation.y = (1 - raw) * (src === 'hand' ? 1.2 : 3.2); }, ease.back);
-    g.position.y = y0; g.rotation.y = 0; st.busy = false;
-    this.burst(g.position.clone().setY(0.15), color, 26, { speed: 2.6, up: 1.2, size: 0.2 });
+    const pos = st.group.position;
+    st.busy = true; st.grow = 0; st.hud.visible = false;
+    // the card drops onto the lane...
+    await tween(0.26, (k) => { st.cardG.position.y = (1 - k) * 2.4; st.cardG.rotation.y = (1 - k) * (src === 'hand' ? 2.2 : 5); st.cardG.rotation.x = (1 - k) * 0.9; }, ease.in);
+    st.cardG.position.y = 0; st.cardG.rotation.set(0, 0, 0);
+    this.ringFx(pos, color, 2.6, 0.55);
+    this.burst(pos.clone().setY(0.1), color, 22, { speed: 2.6, up: 1.0, size: 0.2 });
     this.s3.shake(0.06 + Math.min(0.14, card.cost * 0.014));
-    if (snap.home) this.float(g.position.clone().setY(1.5), 'HOME LAND +1', 'heal');
+    // ...and the creature rises out of it
+    this.glow(pos.clone().setY(0.7), color, 3.2, 0.55);
+    this.burst(pos.clone().setY(0.2), color, 26, { speed: 0.9, up: 3.2, size: 0.22, gravity: -0.5, life: 0.8 });
+    await tween(0.42, (k) => { st.grow = Math.max(0, k); }, ease.back);
+    st.grow = 1; st.hud.visible = true; st.busy = false;
+    if (snap.home) this.float(pos.clone().setY(1.5), 'HOME LAND +1', 'heal');
   }
 
+  /** The creature leaps off its card, strikes, and hops back. */
   async attack(uid, target, lane) {
     const st = this.get(uid); if (!st) return;
-    const g = st.group, from = g.position.clone(), to = this.refPos(target, lane).setY(from.y);
-    const dir = to.clone().sub(from), dist = dir.length(); dir.normalize();
-    const reach = target.kind === 'hero' ? Math.min(dist, 2.7) : Math.max(0.3, dist - 0.95);
+    const fg = st.figG, home = new THREE.Vector3(0, 0.05, -0.08), sc = st.size;
+    const to = this.refPos(target, lane).sub(st.group.position).divideScalar(sc); to.y = 0.05;
+    const dist = to.length(), dir = to.clone().setY(0).normalize();
+    const reach = target.kind === 'hero' ? Math.min(dist, 3.0) : Math.max(0.3, dist - 0.8);
+    const end = home.clone().addScaledVector(dir, reach);
     st.busy = true;
-    await tween(0.14, (k) => { g.position.copy(from).addScaledVector(dir, -0.28 * k); g.position.y = from.y + 0.18 * k; st.tilt.rotation.x = -0.4 - 0.15 * k; }, ease.out);
-    await tween(0.15, (k) => { g.position.copy(from).addScaledVector(dir, -0.28 + (reach + 0.28) * k); g.position.y = from.y + 0.18 * (1 - k); st.tilt.rotation.x = -0.55 + 0.45 * k; }, ease.in);
-    const hit = g.position.clone().addScaledVector(dir, 0.6).setY(0.7);
-    this.glow(hit, 0xfff2c0, 2.2, 0.25); this.burst(hit, 0xffd9a0, 16, { speed: 3, up: 1.5, size: 0.18, life: 0.4 });
+    await tween(0.13, (k) => { fg.position.copy(home).addScaledVector(dir, -0.25 * k); fg.scale.set(1 + 0.12 * k, 1 - 0.16 * k, 1); }, ease.out);
+    await tween(0.2, (k, raw) => { fg.position.lerpVectors(home, end, k); fg.position.y = 0.05 + Math.sin(raw * Math.PI) * 0.75; fg.scale.set(1 - 0.1 * Math.sin(raw * Math.PI), 1 + 0.16 * Math.sin(raw * Math.PI), 1); fg.rotation.x = -0.42 + 0.3 * raw; }, ease.in);
+    const hit = st.group.position.clone().addScaledVector(end.clone().addScaledVector(dir, 0.5), sc).setY(0.7);
+    this.glow(hit, 0xfff2c0, 2.4, 0.25); this.burst(hit, 0xffd9a0, 18, { speed: 3, up: 1.5, size: 0.18, life: 0.4 });
     this.s3.shake(target.kind === 'hero' ? 0.28 : 0.14);
-    tween(0.3, (k) => { g.position.lerpVectors(g.position.clone(), from, k); st.tilt.rotation.x = -0.1 - 0.3 * k; }, ease.inOut).then(() => { if (!st.dead) { g.position.copy(from); st.tilt.rotation.x = -0.4; } st.busy = false; });
+    fg.scale.set(1.18, 0.84, 1);
+    tween(0.34, (k, raw) => { fg.position.lerpVectors(end, home, k); fg.position.y = 0.05 + Math.sin(raw * Math.PI) * 0.45; fg.scale.set(1.18 - 0.18 * k, 0.84 + 0.16 * k, 1); fg.rotation.x = -0.12 - 0.3 * k; }, ease.inOut)
+      .then(() => { if (!st.dead) { fg.position.copy(home); fg.scale.set(1, 1, 1); fg.rotation.x = -0.42; } st.busy = false; });
   }
 
   hit(uid, amount, absorbed) {
@@ -363,8 +426,8 @@ export class BoardView {
     if (absorbed > 0) this.float(pos.clone().setY(1.9), `SHIELD -${absorbed}`, 'shield');
     if (amount > 0) {
       this.float(pos, `-${amount}`, 'dmg');
-      st.flash = 0.85; st.draw();
-      tween(0.3, (k) => { st.flash = 0.85 * (1 - k); st.group.rotation.z = Math.sin(k * 22) * 0.09 * (1 - k); }).then(() => { st.flash = 0; st.group.rotation.z = 0; st.draw(); });
+      tween(0.34, (k) => { st.u.uFlash.value = 0.9 * (1 - k); st.figG.rotation.z = Math.sin(k * 24) * 0.16 * (1 - k); st.fig.position.x = Math.sin(k * 30) * 0.07 * (1 - k); })
+        .then(() => { st.u.uFlash.value = 0; st.figG.rotation.z = 0; st.fig.position.x = 0; });
       this.burst(st.group.position.clone().setY(0.8), 0xff5a4a, 14, { speed: 2.2, up: 1.4, size: 0.16, life: 0.45 });
     } else if (!absorbed) this.float(pos, 'BLOCKED', 'shield');
   }
@@ -373,8 +436,7 @@ export class BoardView {
     const st = this.get(uid); if (!st) return;
     this.float(st.group.position.clone().setY(1.5), 'BURROWED!', 'shield');
     this.burst(st.group.position.clone().setY(0.1), 0xe0a060, 30, { speed: 2.6, up: 2.2, size: 0.2 });
-    const y = st.group.position.y;
-    tween(0.5, (k) => { st.group.position.y = y - Math.sin(k * Math.PI) * 0.7; });
+    tween(0.55, (k) => { st.grow = 1 - Math.sin(k * Math.PI) * 0.95; }).then(() => { st.grow = 1; });
   }
 
   note(uid, text, kind = 'buff') { const st = this.get(uid); if (st) this.float(st.group.position.clone().setY(1.6), text, kind); }
@@ -391,10 +453,13 @@ export class BoardView {
   async die(uid) {
     const st = this.get(uid); if (!st) return;
     st.dying = true; st.busy = true;
-    const g = st.group;
-    this.burst(g.position.clone().setY(0.7), 0x9a8cff, 26, { speed: 2.2, up: 2, size: 0.24, life: 0.8, gravity: 1 });
-    this.burst(g.position.clone().setY(0.5), 0x444055, 18, { speed: 1.4, up: 1.2, size: 0.34, life: 0.9, gravity: -0.6 });
-    await tween(0.42, (k) => { g.scale.setScalar(Math.max(0.01, (1 - k) * st.size)); st.tilt.rotation.x = -0.4 - k * 1.1; g.position.y = 0.02 + k * 0.5; g.rotation.y = k * 1.5; }, ease.in);
+    const p = st.group.position;
+    this.burst(p.clone().setY(0.7), 0x9a8cff, 26, { speed: 2.2, up: 2, size: 0.24, life: 0.8, gravity: 1 });
+    this.burst(p.clone().setY(0.5), 0x444055, 18, { speed: 1.4, up: 1.2, size: 0.34, life: 0.9, gravity: -0.6 });
+    st.hud.visible = false; st.bubble.visible = false; st.c = { ...st.c, shield: 0 };
+    // the creature fades back into its card, then the card is swept away
+    await tween(0.3, (k) => { st.grow = 1 - k; st.u.uFlash.value = k * 0.8; st.figG.position.y = 0.05 + k * 0.35; }, ease.in);
+    await tween(0.24, (k) => { st.fade = 1 - k; st.cardG.rotation.y = k * 2.2; st.cardG.position.y = k * 0.5; st.cardG.scale.setScalar(Math.max(0.01, 1 - k * 0.6)); }, ease.in);
     st.dispose(); this.standees.delete(uid);
   }
 
@@ -440,12 +505,12 @@ export class BoardView {
   pick(clientX, clientY) {
     const ndc = new THREE.Vector2((clientX / innerWidth) * 2 - 1, -(clientY / innerHeight) * 2 + 1);
     this.ray.setFromCamera(ndc, this.s3.camera);
-    const plates = []; for (const st of this.standees.values()) if (!st.dying) plates.push(st.plate, st.base);
+    const plates = []; for (const st of this.standees.values()) if (!st.dying) plates.push(st.hitbox);
     const hits = this.ray.intersectObjects(plates, false);
     let creature = null;
     if (hits.length) {
       const obj = hits[0].object;
-      const st = [...this.standees.values()].find((s) => s.plate === obj || s.base === obj);
+      const st = [...this.standees.values()].find((s) => s.hitbox === obj);
       if (st) creature = { uid: st.uid, owner: st.c.owner, lane: st.c.lane };
     }
     const o = this.ray.ray.origin, d = this.ray.ray.direction;

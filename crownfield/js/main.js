@@ -1,5 +1,6 @@
 // Boot: load assets, build the 3D scene, wire the screens together.
-import { Scene3D, resolveQuality } from './scene.js';
+import { Scene3D, resolveQuality, SEAT_Z } from './scene.js';
+import { Characters } from './characters.js';
 import { BoardView } from './board-view.js';
 import { Battle } from './battle.js';
 import { initUI, go, $ } from './ui-system.js';
@@ -38,7 +39,8 @@ async function boot() {
   progress(0.95);
   const board = new BoardView(scene, $('#floaters'));
   board.root.visible = false;
-  const app = { scene, board, audio, resolveQuality };
+  const chars = new Characters(scene, SEAT_Z);
+  const app = { scene, board, chars, audio, resolveQuality };
   app.battle = new Battle(app);
   initUI(app);
   scene.start();

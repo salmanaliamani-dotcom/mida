@@ -26,7 +26,7 @@ export const store = {
 
 const DEFAULT_SETTINGS = {
   music: 0.55, sfx: 0.8, ambient: 0.5, muted: false,
-  quality: 'auto', cameraMotion: true, landAffinity: true, fastAnimations: false, difficulty: 'normal',
+  quality: 'auto', cameraMotion: true, landAffinity: true, landPowers: true, fastAnimations: false, difficulty: 'normal',
 };
 const DEFAULT_PROFILE = {
   name: 'Player', avatar: 'golden_knight',

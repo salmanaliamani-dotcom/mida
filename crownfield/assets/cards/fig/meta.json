@@ -1,0 +1,162 @@
+{
+ "slime": {
+  "w": 474,
+  "h": 387,
+  "model": "isnet-general-use"
+ },
+ "rock_golem": {
+  "w": 502,
+  "h": 402,
+  "model": "isnet-general-use"
+ },
+ "fire_imp": {
+  "w": 388,
+  "h": 401,
+  "model": "isnet-anime"
+ },
+ "ice_spirit": {
+  "w": 502,
+  "h": 406,
+  "model": "isnet-anime"
+ },
+ "forest_sprite": {
+  "w": 408,
+  "h": 409,
+  "model": "isnet-anime"
+ },
+ "shadow_fiend": {
+  "w": 477,
+  "h": 395,
+  "model": "soft"
+ },
+ "sand_worm": {
+  "w": 489,
+  "h": 395,
+  "model": "isnet-general-use"
+ },
+ "thunder_beast": {
+  "w": 412,
+  "h": 395,
+  "model": "soft"
+ },
+ "tree_guardian": {
+  "w": 495,
+  "h": 390,
+  "model": "isnet-anime"
+ },
+ "water_elemental": {
+  "w": 513,
+  "h": 392,
+  "model": "isnet-general-use"
+ },
+ "dark_knight": {
+  "w": 513,
+  "h": 392,
+  "model": "isnet-general-use"
+ },
+ "crystal_golem": {
+  "w": 507,
+  "h": 392,
+  "model": "isnet-general-use"
+ },
+ "fire_demon": {
+  "w": 531,
+  "h": 391,
+  "model": "isnet-anime"
+ },
+ "frost_dragon": {
+  "w": 493,
+  "h": 377,
+  "model": "soft"
+ },
+ "boulder_beast": {
+  "w": 485,
+  "h": 388,
+  "model": "isnet-general-use"
+ },
+ "plant_monster": {
+  "w": 276,
+  "h": 290,
+  "model": "isnet-general-use"
+ },
+ "cosmic_wizard": {
+  "w": 432,
+  "h": 319,
+  "model": "isnet-general-use"
+ },
+ "vampire": {
+  "w": 487,
+  "h": 320,
+  "model": "isnet-general-use"
+ },
+ "golden_knight": {
+  "w": 342,
+  "h": 317,
+  "model": "isnet-general-use"
+ },
+ "mega_slime": {
+  "w": 519,
+  "h": 320,
+  "model": "isnet-general-use"
+ },
+ "dragon_lord": {
+  "w": 493,
+  "h": 315,
+  "model": "soft"
+ },
+ "lich_king": {
+  "w": 446,
+  "h": 322,
+  "model": "isnet-general-use"
+ },
+ "phoenix": {
+  "w": 485,
+  "h": 315,
+  "model": "soft"
+ },
+ "ice_titan": {
+  "w": 424,
+  "h": 322,
+  "model": "isnet-general-use"
+ },
+ "demon_king": {
+  "w": 493,
+  "h": 182,
+  "model": "isnet-general-use"
+ },
+ "nature_spirit": {
+  "w": 486,
+  "h": 180,
+  "model": "soft"
+ },
+ "void_entity": {
+  "w": 468,
+  "h": 181,
+  "model": "soft"
+ },
+ "ancient_dragon": {
+  "w": 485,
+  "h": 179,
+  "model": "soft"
+ },
+ "king_slime": {
+  "w": 471,
+  "h": 180,
+  "model": "isnet-anime"
+ },
+ "the_lich": {
+  "w": 482,
+  "h": 178,
+  "model": "soft"
+ },
+ "magic_golem": {
+  "w": 483,
+  "h": 177,
+  "model": "soft"
+ },
+ "chaos_wizard": {
+  "w": 331,
+  "h": 178,
+  "model": "isnet-general-use"
+ }
+}
