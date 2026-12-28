@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crownfield — Battle of the Four Lands</title>
+<meta name="claude:search" content="Crownfield is a turn-based fantasy card battle game played on a 3D table with four terrain lanes: grass, corn, swamp and sand. You build a 40-card deck from 40 creature and spell cards, summon creatures into lanes and attack the enemy hero, against the computer or a second player on the same device. It is a lane-based collectible card battler with a wooden table, gold trim and green velvet.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Crownfield">
+<meta name="theme-color" content="#0b0914">
+<link rel="icon" href="assets/ui/crown.webp">
+<link rel="apple-touch-icon" href="assets/ui/crown.webp">
+<link rel="preload" href="assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vignette"></div>
+
+<div id="app">
+  <!-- LOADING -->
+  <section class="screen active" id="screen-loading">
+    <div class="load-box">
+      <img class="load-crown" src="assets/ui/crown.webp" alt="">
+      <h1 class="logo-text">CROWNFIELD</h1>
+      <p class="logo-sub">Battle of the Four Lands</p>
+      <div class="load-bar"><i id="load-fill"></i></div>
+      <p class="load-msg" id="load-msg">Setting the table…</p>
+    </div>
+  </section>
+
+  <!-- MAIN MENU -->
+  <section class="screen" id="screen-menu">
+    <div class="menu-wrap">
+      <div class="logo">
+        <img class="logo-crown" src="assets/ui/crown.webp" alt="">
+        <h1 class="logo-text">CROWNFIELD</h1>
+        <p class="logo-sub">Battle of the Four Lands</p>
+      </div>
+      <nav class="menu-buttons">
+        <button class="btn btn-gold btn-xl" data-go="modes">PLAY</button>
+        <button class="btn" data-go="collection">Card Collection</button>
+        <button class="btn" data-go="decks">Deck Builder</button>
+        <div class="btn-row">
+          <button class="btn btn-sm" data-go="profile">Profile</button>
+          <button class="btn btn-sm" data-go="settings">Settings</button>
+          <button class="btn btn-sm" data-go="rules">How to Play</button>
+        </div>
+      </nav>
+      <button class="profile-chip" data-go="profile" id="menu-profile"></button>
+    </div>
+  </section>
+
+  <!-- SHEETS (filled in by ui-system.js) -->
+  <section class="screen sheet" id="screen-modes"></section>
+  <section class="screen sheet" id="screen-collection"></section>
+  <section class="screen sheet" id="screen-decks"></section>
+  <section class="screen sheet" id="screen-profile"></section>
+  <section class="screen sheet" id="screen-settings"></section>
+  <section class="screen sheet" id="screen-rules"></section>
+
+  <!-- BATTLE -->
+  <section class="screen" id="screen-battle">
+    <header id="hud-top">
+      <button class="hero me" id="hero-me">
+        <span class="avatar"><img alt=""></span>
+        <span class="hero-info">
+          <span class="hero-name"></span>
+          <span class="hero-stats">
+            <span class="stat"><img src="assets/ui/heart.webp" alt="HP"><b class="hp-val">25</b></span>
+            <span class="stat"><img src="assets/ui/gem.webp" alt="Mana"><b class="mana-val">0</b></span>
+          </span>
+        </span>
+      </button>
+      <div class="turn-crown" id="turn-crown">
+        <img src="assets/ui/crown.webp" alt="">
+        <span id="turn-label">TURN 1</span>
+      </div>
+      <button class="hero foe" id="hero-foe">
+        <span class="hero-info">
+          <span class="hero-name"></span>
+          <span class="hero-stats">
+            <span class="stat"><img src="assets/ui/heart.webp" alt="HP"><b class="hp-val">25</b></span>
+            <span class="stat"><img src="assets/ui/gem.webp" alt="Mana"><b class="mana-val">0</b></span>
+          </span>
+        </span>
+        <span class="avatar"><img alt=""></span>
+      </button>
+    </header>
+    <div id="sub-top">
+      <button class="round-btn" id="btn-pause" aria-label="Menu">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      </button>
+      <div id="tip"></div>
+      <div class="chips" id="foe-chips">
+        <span class="chip" title="Cards in the opponent's hand"><i class="mini-card"></i><b id="foe-hand">5</b></span>
+        <span class="chip" title="Opponent's deck"><img src="assets/ui/deck.webp" alt=""><b id="foe-deck">35</b></span>
+        <button class="chip" id="foe-grave-chip" title="Opponent's graveyard"><i class="tomb"></i><b id="foe-grave">0</b></button>
+      </div>
+    </div>
+    <div id="banner"></div>
+    <div id="reveal"></div>
+    <div id="floaters"></div>
+    <div id="target-bar" hidden><span id="target-text"></span><button class="btn btn-sm" id="btn-cancel">Cancel</button></div>
+    <div id="practice-tools" hidden></div>
+    <div id="hud-bottom">
+      <div id="hud-left">
+        <div class="pill mana"><img src="assets/ui/gem.webp" alt="Mana"><b id="my-mana">0 / 0</b></div>
+        <div class="pill ap" title="Action Points: each card costs 1"><span id="my-ap"></span><small>ACTIONS</small></div>
+        <div class="pill-row">
+          <div class="pill small" title="Your deck"><img src="assets/ui/deck.webp" alt="Deck"><b id="my-deck">35</b></div>
+          <button class="pill small" id="my-grave-pill" title="Your graveyard"><i class="tomb"></i><b id="my-grave">0</b></button>
+        </div>
+      </div>
+      <button id="btn-endturn" aria-label="End turn"><img src="assets/ui/endturn.webp" alt="END TURN"></button>
+    </div>
+    <div id="hand"></div>
+  </section>
+</div>
+
+<div id="modals"></div>
+<div id="toasts"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+{
+ "slime": {
+  "w": 666,
+  "h": 933,
+  "artW": 519,
+  "artH": 406
+ },
+ "rock_golem": {
+  "w": 659,
+  "h": 934,
+  "artW": 514,
+  "artH": 406
+ },
+ "fire_imp": {
+  "w": 658,
+  "h": 944,
+  "artW": 513,
+  "artH": 411
+ },
+ "ice_spirit": {
+  "w": 656,
+  "h": 940,
+  "artW": 511,
+  "artH": 409
+ },
+ "forest_sprite": {
+  "w": 649,
+  "h": 940,
+  "artW": 506,
+  "artH": 409
+ },
+ "shadow_fiend": {
+  "w": 665,
+  "h": 943,
+  "artW": 518,
+  "artH": 410
+ },
+ "sand_worm": {
+  "w": 663,
+  "h": 943,
+  "artW": 518,
+  "artH": 410
+ },
+ "thunder_beast": {
+  "w": 571,
+  "h": 943,
+  "artW": 445,
+  "artH": 410
+ },
+ "tree_guardian": {
+  "w": 692,
+  "h": 930,
+  "artW": 540,
+  "artH": 390
+ },
+ "water_elemental": {
+  "w": 681,
+  "h": 937,
+  "artW": 531,
+  "artH": 394
+ },
+ "dark_knight": {
+  "w": 670,
+  "h": 932,
+  "artW": 523,
+  "artH": 392
+ },
+ "crystal_golem": {
+  "w": 674,
+  "h": 932,
+  "artW": 525,
+  "artH": 392
+ },
+ "fire_demon": {
+  "w": 681,
+  "h": 931,
+  "artW": 531,
+  "artH": 391
+ },
+ "frost_dragon": {
+  "w": 687,
+  "h": 933,
+  "artW": 536,
+  "artH": 392
+ },
+ "boulder_beast": {
+  "w": 666,
+  "h": 932,
+  "artW": 519,
+  "artH": 392
+ },
+ "plant_monster": {
+  "w": 585,
+  "h": 931,
+  "artW": 456,
+  "artH": 391
+ },
+ "cosmic_wizard": {
+  "w": 697,
+  "h": 840,
+  "artW": 543,
+  "artH": 319
+ },
+ "vampire": {
+  "w": 670,
+  "h": 842,
+  "artW": 523,
+  "artH": 320
+ },
+ "golden_knight": {
+  "w": 655,
+  "h": 836,
+  "artW": 511,
+  "artH": 317
+ },
+ "mega_slime": {
+  "w": 676,
+  "h": 847,
+  "artW": 527,
+  "artH": 322
+ },
+ "dragon_lord": {
+  "w": 688,
+  "h": 852,
+  "artW": 536,
+  "artH": 324
+ },
+ "lich_king": {
+  "w": 672,
+  "h": 855,
+  "artW": 524,
+  "artH": 325
+ },
+ "phoenix": {
+  "w": 677,
+  "h": 853,
+  "artW": 528,
+  "artH": 324
+ },
+ "ice_titan": {
+  "w": 609,
+  "h": 847,
+  "artW": 475,
+  "artH": 322
+ },
+ "demon_king": {
+  "w": 697,
+  "h": 648,
+  "artW": 540,
+  "artH": 182
+ },
+ "nature_spirit": {
+  "w": 682,
+  "h": 645,
+  "artW": 529,
+  "artH": 181
+ },
+ "void_entity": {
+  "w": 657,
+  "h": 649,
+  "artW": 509,
+  "artH": 182
+ },
+ "ancient_dragon": {
+  "w": 681,
+  "h": 646,
+  "artW": 528,
+  "artH": 180
+ },
+ "king_slime": {
+  "w": 694,
+  "h": 643,
+  "artW": 538,
+  "artH": 180
+ },
+ "the_lich": {
+  "w": 678,
+  "h": 639,
+  "artW": 525,
+  "artH": 179
+ },
+ "magic_golem": {
+  "w": 679,
+  "h": 633,
+  "artW": 526,
+  "artH": 177
+ },
+ "chaos_wizard": {
+  "w": 596,
+  "h": 636,
+  "artW": 462,
+  "artH": 178
+ },
+ "healing_flower": {
+  "w": 679,
+  "h": 626,
+  "artW": 526,
+  "artH": 175
+ },
+ "mana_potion": {
+  "w": 665,
+  "h": 625,
+  "artW": 515,
+  "artH": 175
+ },
+ "speed_boost": {
+  "w": 647,
+  "h": 624,
+  "artW": 501,
+  "artH": 175
+ },
+ "shield_barrier": {
+  "w": 646,
+  "h": 627,
+  "artW": 501,
+  "artH": 175
+ },
+ "summon_portal": {
+  "w": 654,
+  "h": 635,
+  "artW": 506,
+  "artH": 178
+ },
+ "meteor": {
+  "w": 642,
+  "h": 639,
+  "artW": 498,
+  "artH": 179
+ },
+ "time_warp": {
+  "w": 656,
+  "h": 654,
+  "artW": 508,
+  "artH": 183
+ },
+ "apocalypse": {
+  "w": 625,
+  "h": 647,
+  "artW": 484,
+  "artH": 181
+ }
+}
