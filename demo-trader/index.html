@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1426">
+<title>Tadrib DEMO</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:#0b1426;color:#e8eefc;max-width:480px;margin:auto;padding:env(safe-area-inset-top) 14px 96px}
+.demo{position:sticky;top:env(safe-area-inset-top);z-index:3;background:#7c5cff;text-align:center;font-weight:800;font-size:13px;padding:7px;margin:0 -14px 14px}
+h1{font-size:26px;margin-bottom:12px}
+.card{background:#142039;border:1px solid #25345a;border-radius:14px;padding:14px;margin-bottom:12px}
+.big{font-size:34px;font-weight:800}.mut{color:#8fa0c4;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+.up{color:#3ddc97}.dn{color:#ff6b7a}
+button{border:0;border-radius:10px;padding:11px 14px;background:#25345a;color:#e8eefc;font-weight:700;font-size:14px}
+button.on{background:#7c5cff}
+.buy{background:#14945f;flex:1}.sell{background:#c63d4e;flex:1}
+input{width:100%;padding:10px;border-radius:8px;border:1px solid #25345a;background:#0b1426;color:#e8eefc;font-size:16px}
+label{font-size:12px;color:#8fa0c4;flex:1}
+canvas{width:100%;height:170px;display:block;margin:10px 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:6px;justify-content:center;background:#101b31;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:150px}
+#msg{min-height:18px;font-size:13px;color:#ffc857;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="demo">DEMO · VIRTUAL MONEY · SIMULATED PRICES</div>
+
+<section id="home">
+  <h1>Demo account</h1>
+  <div class="card">
+    <div class="mut">Virtual balance</div><div class="big" id="bal"></div>
+    <div class="row"><span class="mut">Equity</span><b id="eq"></b></div>
+    <div class="row"><span class="mut">Used margin</span><b id="mg"></b></div>
+    <div class="row"><span class="mut">Free margin</span><b id="fm"></b></div>
+  </div>
+  <div class="row"><button id="tOpen" class="on">Open</button><button id="tClosed">Closed</button><span style="flex:1"></span><button id="reset">Reset $300</button></div>
+  <div id="list" style="margin-top:10px"></div>
+</section>
+
+<section id="trade" hidden>
+  <h1>Trade</h1>
+  <div class="row" id="syms"></div>
+  <div class="card" style="margin-top:10px">
+    <div class="row"><b id="sname"></b><span class="big" id="px" style="font-size:24px"></span></div>
+    <canvas id="chart"></canvas>
+    <div class="row">
+      <label>Lots<input id="lot" type="number" inputmode="decimal" value="0.01" step="0.01" min="0.01"></label>
+      <label>Stop loss<input id="sl" type="number" inputmode="decimal" placeholder="price"></label>
+      <label>Take profit<input id="tp" type="number" inputmode="decimal" placeholder="price"></label>
+    </div>
+    <div class="mut" id="info" style="margin:8px 0"></div>
+    <div class="row"><button class="sell" id="sell"></button><button class="buy" id="buy"></button></div>
+    <div id="msg"></div>
+  </div>
+</section>
+
+<section id="stats" hidden>
+  <h1>Performance</h1>
+  <div class="card" id="st"></div>
+  <div class="card"><div class="mut">Balance after each closed trade</div><canvas id="curve"></canvas></div>
+</section>
+
+<nav><button data-p="home" class="on">Account</button><button data-p="trade">Trade</button><button data-p="stats">Performance</button></nav>
+
+<script>
+const $=id=>document.getElementById(id), KEY='tadrib-v1', LEV=200, START=300;
+const SYM={BTC:{p:49220,size:1,spread:12,vol:.0006,d:2},ETH:{p:1590,size:1,spread:1,vol:.0008,d:2},XAU:{p:2650,size:100,spread:.25,vol:.00018,d:2}};
+const fresh=()=>({bal:START,open:[],closed:[],px:{}});
+let S=fresh();
+try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const H={};
+for(const k in SYM){SYM[k].p=S.px[k]||SYM[k].p;H[k]=[SYM[k].p];for(let i=0;i<119;i++)H[k].unshift(H[k][0]*(1+gauss()*SYM[k].vol))}
+let cur='BTC', tab='open', page='home';
+function gauss(){return Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random())}
+const money=v=>(v<0?'-$':'$')+Math.abs(v).toFixed(2);
+const bid=k=>SYM[k].p-SYM[k].spread/2, ask=k=>SYM[k].p+SYM[k].spread/2;
+const exit=t=>t.side>0?bid(t.sym):ask(t.sym);
+const pnl=t=>(exit(t)-t.price)*t.side*t.lot*SYM[t.sym].size;
+const margin=()=>S.open.reduce((a,t)=>a+t.price*t.lot*SYM[t.sym].size/LEV,0);
+const equity=()=>S.bal+S.open.reduce((a,t)=>a+pnl(t),0);
+function save(){for(const k in SYM)S.px[k]=SYM[k].p;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function close(i,why){const t=S.open.splice(i,1)[0];t.pl=pnl(t);t.out=exit(t);t.why=why;S.bal+=t.pl;S.closed.push(t);save()}
+function order(side){
+  const lot=Math.round(parseFloat($('lot').value)*100)/100, sl=parseFloat($('sl').value)||null, tp=parseFloat($('tp').value)||null;
+  const price=side>0?ask(cur):bid(cur), out=side>0?bid(cur):ask(cur), say=m=>$('msg').textContent=m;
+  if(!(lot>=0.01))return say('Minimum lot is 0.01');
+  if(sl&&(out-sl)*side<=0)return say('Stop loss is on the wrong side of the price');
+  if(tp&&(tp-out)*side<=0)return say('Take profit is on the wrong side of the price');
+  const need=price*lot*SYM[cur].size/LEV;
+  if(need>equity()-margin())return say('Not enough free margin (needs '+money(need)+')');
+  S.open.push({sym:cur,side,lot,price,sl,tp});save();say((side>0?'Buy':'Sell')+' opened at '+price.toFixed(2));render();
+}
+function tick(){
+  for(const k in SYM){const s=SYM[k];s.p*=1+gauss()*s.vol;H[k].push(s.p);H[k].shift()}
+  for(let i=S.open.length-1;i>=0;i--){const t=S.open[i],x=exit(t);
+    if(t.sl&&(x-t.sl)*t.side<=0)close(i,'Stop loss');else if(t.tp&&(x-t.tp)*t.side>=0)close(i,'Take profit')}
+  // stop out: close worst trade while equity is under half the used margin
+  while(S.open.length&&equity()<margin()*0.5){let w=0;S.open.forEach((t,i)=>{if(pnl(t)<pnl(S.open[w]))w=i});close(w,'Stop out')}
+  save();render();
+}
+function line(c,d){
+  const r=devicePixelRatio||1,W=c.clientWidth,h=c.clientHeight;if(!W)return;c.width=W*r;c.height=h*r;
+  const g=c.getContext('2d');g.scale(r,r);const lo=Math.min(...d),hi=Math.max(...d),span=hi-lo||1;
+  g.beginPath();d.forEach((v,i)=>g[i?'lineTo':'moveTo'](i/(d.length-1||1)*W,h-6-(v-lo)/span*(h-12)));
+  g.strokeStyle='#7c5cff';g.lineWidth=2;g.stroke();
+}
+function trow(t,i){
+  const pl=i==null?t.pl:pnl(t);
+  return `<div class="card"><div class="row"><b>${t.side>0?'Buy':'Sell'} ${+t.lot} ${t.sym}</b><b class="${pl<0?'dn':'up'}">${money(pl)}</b></div>
+  <div class="row mut"><span>${t.price.toFixed(2)} → ${(i==null?t.out:exit(t)).toFixed(2)}${i==null?' · '+t.why:''}</span>${i==null?'':`<button data-close="${i}">Close</button>`}</div></div>`;
+}
+let shown='';
+function render(){
+  $('bal').textContent=money(S.bal);$('eq').textContent=money(equity());$('mg').textContent=money(margin());$('fm').textContent=money(equity()-margin());
+  const html=(tab=='open'?S.open.map(trow):S.closed.slice().reverse().map(t=>trow(t))).join('')||'<div class="mut">No trades yet.</div>';
+  if(html!=shown)$('list').innerHTML=shown=html;
+  const s=SYM[cur];$('sname').textContent=cur+'/USD';$('px').textContent=s.p.toFixed(s.d);
+  $('buy').textContent='Buy '+ask(cur).toFixed(s.d);$('sell').textContent='Sell '+bid(cur).toFixed(s.d);
+  const lot=parseFloat($('lot').value)||0;
+  $('info').textContent=`Margin ${money(s.p*lot*s.size/LEV)} · Spread cost ${money(s.spread*lot*s.size)} · Leverage 1:${LEV}`;
+  if(page=='trade')line($('chart'),H[cur]);
+  if(page=='stats'){
+    const c=S.closed,w=c.filter(t=>t.pl>0),sum=a=>a.reduce((x,t)=>x+t.pl,0),gp=sum(w),gl=-sum(c.filter(t=>t.pl<0));
+    const eqs=[START];c.forEach(t=>eqs.push(eqs[eqs.length-1]+t.pl));
+    let peak=START,dd=0;eqs.forEach(v=>{peak=Math.max(peak,v);dd=Math.max(dd,(peak-v)/peak*100)});
+    $('st').innerHTML=[['Closed trades',c.length],['Win rate',c.length?(w.length/c.length*100).toFixed(1)+'%':'—'],['Net profit',money(sum(c))],
+      ['Profit factor',gl?(gp/gl).toFixed(2):'—'],['Max drawdown (closed trades)',dd.toFixed(1)+'%']]
+      .map(([a,b])=>`<div class="row"><span class="mut">${a}</span><b>${b}</b></div>`).join('');
+    line($('curve'),eqs.length>1?eqs:[START,START]);
+  }
+}
+for(const k in SYM){const b=document.createElement('button');b.textContent=k;b.style.flex=1;b.className=k==cur?'on':'';
+  b.onclick=()=>{cur=k;[...$('syms').children].forEach(x=>x.className=x==b?'on':'');$('sl').value=$('tp').value=$('msg').textContent='';render()};$('syms').append(b)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{page=b.dataset.p;document.querySelectorAll('nav button').forEach(x=>x.className=x==b?'on':'');
+  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!=page);render()});
+const setTab=t=>{tab=t;$('tOpen').className=t=='open'?'on':'';$('tClosed').className=t=='closed'?'on':'';render()};
+$('tOpen').onclick=()=>setTab('open');$('tClosed').onclick=()=>setTab('closed');
+$('list').onclick=e=>{const i=e.target.dataset.close;if(i!=null){close(+i,'Manual');render()}};
+$('buy').onclick=()=>order(1);$('sell').onclick=()=>order(-1);$('lot').oninput=render;
+$('reset').onclick=()=>{if(confirm('Delete all trades and restart with $300 virtual?')){S=fresh();save();render()}};
+render();setInterval(tick,1000);
+if('serviceWorker' in navigator&&location.protocol!='file:')navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
